@@ -33,6 +33,9 @@ export type HostResolution =
   | { type: "redirect"; host: string }
   | { type: "site"; site: PublicSite };
 
+/** Host prerendered at build time; never a real site (".invalid" is a reserved TLD). */
+export const BUILD_PLACEHOLDER_HOST = "build-placeholder.invalid";
+
 export const siteTag = (siteId: string) => `site:${siteId}`;
 export const hostTag = (host: string) => `host:${host}`;
 

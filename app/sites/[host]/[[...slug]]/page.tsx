@@ -1,25 +1,31 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { publicEnv } from "@/lib/env/public";
-import { resolveHost, type PublicSite } from "@/lib/sites/public";
+import { BUILD_PLACEHOLDER_HOST, resolveHost, type PublicSite } from "@/lib/sites/public";
 
 // Every customer page is served from static output, generated on the first
 // request for a new host and kept until its cache tags expire. Rendering the
 // whole route before responding also means notFound() returns a real 404.
 export const ensureStatic = "navigation";
+// Reading params before any Suspense boundary is deliberate: it makes the
+// response wait for the lookup so unknown hosts get a real 404 status.
+export const instant = false;
 
 type Props = PageProps<"/sites/[host]/[[...slug]]">;
 
 // ensureStatic requires at least one complete parameter set. This placeholder
 // never matches a real site, so the build needs no database access.
+// It returns before any environment or database access, so the build needs neither.
 export async function generateStaticParams() {
-  return [{ host: "build-placeholder.invalid", slug: [] as string[] }];
+  return [{ host: BUILD_PLACEHOLDER_HOST, slug: [] as string[] }];
 }
 
 async function load(props: Props) {
   const { host, slug } = await props.params;
   const path = `/${(slug ?? []).join("/")}`;
-  const result = await resolveHost(decodeURIComponent(host));
+  const decoded = decodeURIComponent(host);
+  if (decoded === BUILD_PLACEHOLDER_HOST) return { result: { type: "not_found" } as const, path };
+  const result = await resolveHost(decoded);
   return { result, path };
 }
 
