@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { classifyHost, isCustomerPassthrough, normalizeHost, siteRewritePath } from "@/lib/hosts";
+
+const config = { appHost: "app.platform.com", sitesRoot: "sites.com" };
+
+describe("normalizeHost", () => {
+  it.each([
+    ["Demo.Sites.COM", "demo.sites.com"],
+    ["demo.sites.com:443", "demo.sites.com"],
+    ["demo.sites.com.", "demo.sites.com"],
+    ["  Example.com.:8080 ", "example.com"],
+    ["[::1]:3000", "[::1]"],
+    ["", null],
+    [null, null],
+    [":3000", null],
+  ])("%s -> %s", (input, expected) => {
+    expect(normalizeHost(input)).toBe(expected);
+  });
+});
+
+describe("classifyHost", () => {
+  it("recognizes the app host, with or without a port in the config", () => {
+    expect(classifyHost("app.platform.com", config)).toEqual({ kind: "app" });
+    expect(classifyHost("app.localhost", { appHost: "app.localhost:3000", sitesRoot: "localhost" })).toEqual({
+      kind: "app",
+    });
+  });
+
+  it("recognizes free subdomains", () => {
+    expect(classifyHost("demo.sites.com", config)).toEqual({ kind: "subdomain", host: "demo.sites.com", subdomain: "demo" });
+    expect(classifyHost("demo.localhost", { appHost: "app.localhost:3000", sitesRoot: "localhost" })).toMatchObject({
+      kind: "subdomain",
+      subdomain: "demo",
+    });
+  });
+
+  it("rejects the bare sites root, reserved, malformed and nested subdomains", () => {
+    for (const host of ["sites.com", "www.sites.com", "api.sites.com", "-bad.sites.com", "ab.sites.com", "a.b.sites.com"]) {
+      expect(classifyHost(host, config)).toEqual({ kind: "invalid" });
+    }
+  });
+
+  it("treats other valid hostnames as custom domains", () => {
+    expect(classifyHost("www.joesplumbing.com", config)).toEqual({ kind: "custom", host: "www.joesplumbing.com" });
+  });
+
+  it("rejects junk", () => {
+    for (const host of [null, "localhost", "bad_host.com", "[::1]", "-x.com"]) {
+      expect(classifyHost(host, config)).toEqual({ kind: "invalid" });
+    }
+  });
+});
+
+describe("routing helpers", () => {
+  it("builds the internal rewrite path", () => {
+    expect(siteRewritePath("demo.sites.com", "/")).toBe("/sites/demo.sites.com");
+    expect(siteRewritePath("demo.sites.com", "/about/team")).toBe("/sites/demo.sites.com/about/team");
+  });
+
+  it("lets only the public form and report endpoints through on customer hosts", () => {
+    expect(isCustomerPassthrough("/api/public/forms")).toBe(true);
+    expect(isCustomerPassthrough("/api/public/report/x")).toBe(true);
+    expect(isCustomerPassthrough("/api/public/formsx")).toBe(false);
+    expect(isCustomerPassthrough("/api/stripe/webhook")).toBe(false);
+    expect(isCustomerPassthrough("/dashboard")).toBe(false);
+  });
+});
