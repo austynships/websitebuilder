@@ -50,7 +50,11 @@ export function classifyHost(host: string | null, config: HostConfig): HostKind 
   const sitesRoot = normalizeHost(config.sitesRoot);
   if (host === appHost) return { kind: "app" };
   // Checked before customer hosts, so the marketing domain can never be a site.
-  if (config.marketingHost && host === normalizeHost(config.marketingHost)) return { kind: "marketing" };
+  if (config.marketingHost) {
+    const marketing = normalizeHost(config.marketingHost);
+    // www is served too: browsers may remember an old apex -> www redirect.
+    if (marketing && (host === marketing || host === `www.${marketing}`)) return { kind: "marketing" };
+  }
   if (!sitesRoot) return { kind: "invalid" };
 
   if (host === sitesRoot) return { kind: "invalid" };

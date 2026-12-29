@@ -56,6 +56,7 @@ describe("marketing host", () => {
 
   it("wins over the sites root when they are the same domain", () => {
     expect(classifyHost("clickrockets.com", withMarketing)).toEqual({ kind: "marketing" });
+    expect(classifyHost("www.clickrockets.com", withMarketing)).toEqual({ kind: "marketing" });
     expect(classifyHost("acme.clickrockets.com", withMarketing)).toMatchObject({ kind: "subdomain", subdomain: "acme" });
     expect(classifyHost("app.clickrockets.com", withMarketing)).toEqual({ kind: "app" });
   });
