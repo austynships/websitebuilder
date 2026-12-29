@@ -12,7 +12,7 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-const appName = process.env.NEXT_PUBLIC_APP_NAME || "Site Builder";
+const appName = process.env.NEXT_PUBLIC_APP_NAME || "ClickRockets";
 
 export const metadata: Metadata = {
   title: { default: appName, template: `%s · ${appName}` },

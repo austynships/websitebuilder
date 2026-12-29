@@ -3,7 +3,7 @@ import { z } from "zod";
 // NEXT_PUBLIC_* values are inlined at build time, so each one must be read
 // with its full literal name (no dynamic process.env access).
 const schema = z.object({
-  NEXT_PUBLIC_APP_NAME: z.string().min(1).default("Site Builder"),
+  NEXT_PUBLIC_APP_NAME: z.string().min(1).default("ClickRockets"),
   // Hostname of the app (dashboard, login, marketing). A port is allowed locally.
   NEXT_PUBLIC_APP_HOST: z.string().min(1),
   // Root domain for free customer subdomains, e.g. "sites.com" or "localhost".
