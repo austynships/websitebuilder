@@ -1,0 +1,60 @@
+/* Dashboard styles. Prefixed crd- so nothing leaks into customer sites. */
+.crd-display {
+  font-family: var(--font-cr-display), var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: -0.025em;
+}
+
+.crd-sidebar {
+  background:
+    radial-gradient(30rem 20rem at 0% 100%, rgb(255 99 1 / 0.16), transparent 60%),
+    radial-gradient(30rem 20rem at 100% 0%, rgb(58 92 255 / 0.18), transparent 60%),
+    linear-gradient(180deg, #00103a 0%, #011b52 100%);
+}
+
+.crd-hero {
+  background:
+    radial-gradient(40rem 16rem at 100% 0%, rgb(255 99 1 / 0.22), transparent 60%),
+    radial-gradient(30rem 16rem at 0% 100%, rgb(58 92 255 / 0.25), transparent 60%),
+    linear-gradient(120deg, #00103a 0%, #011b52 60%, #0a2468 100%);
+}
+
+.crd-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.crd-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 22px 44px -22px rgb(1 27 82 / 0.35);
+  border-color: rgb(255 99 1 / 0.4);
+}
+
+.crd-rise {
+  animation: crd-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 70ms);
+}
+@keyframes crd-rise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+.crd-dialog {
+  animation: crd-dialog 0.25s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.crd-dialog::backdrop {
+  background: rgb(0 16 58 / 0.55);
+  backdrop-filter: blur(4px);
+}
+@keyframes crd-dialog {
+  from { opacity: 0; transform: translateY(10px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.crd-toast {
+  animation: crd-dialog 0.3s ease both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crd-root *, .crd-root *::before, .crd-root *::after, .crd-root::backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

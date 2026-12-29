@@ -1,16 +1,10 @@
 import Image from "next/image";
-import { Bricolage_Grotesque } from "next/font/google";
+import { displayFont as display } from "@/lib/fonts";
 import { WaitlistForm } from "./waitlist-form";
 import logo from "./assets/logo.png";
 import logoLight from "./assets/logo-light.png";
 import rocketLight from "./assets/rocket-light.png";
 import "./landing.css";
-
-const display = Bricolage_Grotesque({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-cr-display",
-});
 
 // Deterministic star field, so server and client render the same markup.
 const STARS = Array.from({ length: 70 }, (_, i) => {

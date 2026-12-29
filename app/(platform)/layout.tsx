@@ -15,7 +15,7 @@ const geistMono = Geist_Mono({
 const appName = process.env.NEXT_PUBLIC_APP_NAME || "Site Builder";
 
 export const metadata: Metadata = {
-  title: appName,
+  title: { default: appName, template: `%s · ${appName}` },
   description: `${appName}: build a website for your business.`,
 };
 

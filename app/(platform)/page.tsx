@@ -7,7 +7,7 @@ const description =
   "The website builder for local businesses and agencies. Pick a design, add your details and go live on your own domain. Join the waitlist.";
 
 export const metadata: Metadata = {
-  title,
+  title: { absolute: title },
   description,
   // The same page is served on the app host until the dashboard exists; point search engines at the root domain.
   ...(marketingHost ? { alternates: { canonical: `https://${marketingHost}/` } } : {}),
