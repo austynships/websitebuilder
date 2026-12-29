@@ -42,6 +42,16 @@ export function SiteEditor({ site, pages: initialPages, page }: Props) {
   const current = pages.find((p) => p.id === page.id);
   const metadata: SiteMetadata = { theme: site.theme };
 
+  /** Saves anything pending, then shows this page as visitors will see it. */
+  async function preview() {
+    const url = `/preview/${site.id}${current && current.path !== "/" ? current.path : ""}`;
+    // Open the tab now, while the click still counts, so popup blockers allow it.
+    const tab = window.open("about:blank", "_blank");
+    await autosave.saveNow();
+    if (tab) tab.location.href = url;
+    else router.push(url);
+  }
+
   async function openPage(pageId: string) {
     if (pageId === page.id) return;
     await autosave.saveNow();
@@ -70,6 +80,9 @@ export function SiteEditor({ site, pages: initialPages, page }: Props) {
           </select>
           <button type="button" className="cr-btn" onClick={() => setManaging(true)}>
             Pages
+          </button>
+          <button type="button" className="cr-btn" onClick={() => void preview()}>
+            Preview
           </button>
           <span className={`cr-status cr-status-${autosave.status}`} role="status" aria-live="polite">
             <span className="cr-dot" aria-hidden="true" />

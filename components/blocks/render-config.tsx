@@ -28,7 +28,9 @@ export type BlockProps = {
 export { BLOCK_NAMES, type BlockName } from "./names";
 
 /** Site-wide values every block can read, passed as Puck metadata. */
-export type SiteMetadata = { theme: Theme };
+export type SiteMetadata = { theme: Theme; preview?: boolean };
+
+const isPreview = (metadata: unknown) => Boolean((metadata as SiteMetadata | undefined)?.preview);
 
 /** Wraps a page in the site's theme: colours, corners and font pair. */
 export function SiteTheme({ theme, children }: { theme: Theme; children: ReactNode }) {
@@ -52,7 +54,10 @@ export const renderConfig: Config<BlockProps> = {
     Services: { render: (p) => <Services {...p} /> },
     Gallery: { render: (p) => <Gallery {...p} editing={p.puck.isEditing} /> },
     Testimonials: { render: (p) => <Testimonials {...p} /> },
-    ContactForm: { render: (p) => <ContactForm {...p} editing={p.puck.isEditing} formId={p.id} /> },
+    ContactForm: {
+      // A draft preview shows the form but never sends it.
+      render: (p) => <ContactForm {...p} editing={p.puck.isEditing || isPreview(p.puck.metadata)} formId={p.id} />,
+    },
     ServiceArea: { render: (p) => <ServiceArea {...p} editing={p.puck.isEditing} /> },
     Footer: { render: (p) => <Footer {...p} /> },
   },

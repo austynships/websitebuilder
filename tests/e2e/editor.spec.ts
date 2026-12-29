@@ -143,3 +143,26 @@ test("adds, renames and deletes pages; the home page can't be deleted", async ({
   const { count } = await admin.from("pages").select("id", { count: "exact", head: true }).eq("site_id", site.siteId);
   expect(count).toBe(4);
 });
+
+test("previews the saved draft, keeps links inside the preview, and is owner-only", async ({ page, browser }) => {
+  await logIn(page, site);
+  await openEditor(page, site);
+  await selectBlock(page, "footer");
+  await field(page, "Short description").fill("Preview me");
+
+  const [tab] = await Promise.all([page.waitForEvent("popup"), page.getByRole("button", { name: "Preview", exact: true }).click()]);
+  await tab.waitForURL(new RegExp(`/preview/${site.siteId}$`));
+  await expect(tab.locator("footer").last()).toContainText("Preview me");
+  await expect(tab.locator("h1").first()).toContainText("Blue Wave Plumbing");
+  await expect(tab.locator("form button[type=submit]").first()).toBeDisabled();
+
+  await tab.locator("footer").last().getByRole("link", { name: "Services" }).click();
+  await tab.waitForURL(new RegExp(`/preview/${site.siteId}/services$`));
+  await expect(tab.getByLabel("Page")).toHaveValue("/services");
+
+  // Signed out (or someone else) can't see it.
+  const stranger = await browser.newPage();
+  await stranger.goto(`/preview/${site.siteId}`);
+  await expect(stranger).toHaveURL(/\/login/);
+  await stranger.close();
+});

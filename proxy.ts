@@ -16,7 +16,7 @@ import { carryOver, updateSession } from "@/lib/supabase/proxy";
 
 /** App paths that need a signed-in user. */
 function isProtected(pathname: string): boolean {
-  return ["/dashboard", "/editor"].some((root) => pathname === root || pathname.startsWith(`${root}/`));
+  return ["/dashboard", "/editor", "/preview"].some((root) => pathname === root || pathname.startsWith(`${root}/`));
 }
 
 /** Sign-in pages that signed-in users skip. */
