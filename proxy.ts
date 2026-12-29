@@ -8,9 +8,19 @@ import {
   normalizeHost,
   siteRewritePath,
 } from "@/lib/hosts";
+import { carryOver, updateSession } from "@/lib/supabase/proxy";
 
-// Routing only. This is not a security boundary, and it never touches the
-// database: site lookup happens in a cached server function in the page.
+// Routing, plus the session refresh Supabase needs on the app host. This is
+// not a security boundary: pages and actions check the user themselves. It
+// never queries the database; site lookup happens in a cached server function.
+
+/** App paths that need a signed-in user. */
+function isProtected(pathname: string): boolean {
+  return pathname === "/dashboard" || pathname.startsWith("/dashboard/");
+}
+
+/** Sign-in pages that signed-in users skip. */
+const AUTH_PAGES = new Set(["/login", "/signup"]);
 
 function notFound(): NextResponse {
   return new NextResponse("Not found", {
@@ -33,7 +43,7 @@ function withPlatformHeaders(res: NextResponse): NextResponse {
   return withBaseHeaders(res);
 }
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const host = normalizeHost(request.headers.get("host"));
   const target = classifyHost(host, {
     appHost: process.env.NEXT_PUBLIC_APP_HOST ?? "",
@@ -52,7 +62,16 @@ export function proxy(request: NextRequest) {
 
     case "app": {
       if (pathname === SITES_PREFIX || pathname.startsWith(`${SITES_PREFIX}/`)) return notFound();
-      return withPlatformHeaders(NextResponse.next({ request: { headers } }));
+      const { response, signedIn } = await updateSession(request, headers);
+      if (!signedIn && isProtected(pathname)) {
+        const login = new URL("/login", request.url);
+        login.searchParams.set("next", `${pathname}${request.nextUrl.search}`);
+        return withPlatformHeaders(carryOver(response, NextResponse.redirect(login)));
+      }
+      if (signedIn && AUTH_PAGES.has(pathname)) {
+        return withPlatformHeaders(carryOver(response, NextResponse.redirect(new URL("/dashboard", request.url))));
+      }
+      return withPlatformHeaders(response);
     }
 
     case "marketing": {

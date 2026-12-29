@@ -2,12 +2,17 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { Suspense } from "react";
 
-type Props = { href: string; icon: string; children: React.ReactNode; exact?: boolean };
+type Props = {
+  href: string;
+  icon: string;
+  children: React.ReactNode;
+  /** Active on /dashboard and /dashboard/sites/*, but not other /dashboard pages. */
+  exactOrSites?: boolean;
+};
 
-export function NavLink({ href, icon, children, exact }: Props) {
-  const pathname = usePathname();
-  const active = exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+function NavLinkView({ href, icon, children, active }: Omit<Props, "exactOrSites"> & { active: boolean }) {
   return (
     <Link
       href={href}
@@ -21,5 +26,22 @@ export function NavLink({ href, icon, children, exact }: Props) {
       </svg>
       {children}
     </Link>
+  );
+}
+
+function ActiveNavLink({ exactOrSites, ...props }: Props) {
+  const pathname = usePathname();
+  const active = exactOrSites
+    ? pathname === props.href || pathname.startsWith(`${props.href}/sites`)
+    : pathname === props.href || pathname.startsWith(`${props.href}/`);
+  return <NavLinkView {...props} active={active} />;
+}
+
+/** The current path is only known at request time on dynamic routes, so the highlight streams in. */
+export function NavLink(props: Props) {
+  return (
+    <Suspense fallback={<NavLinkView {...props} active={false} />}>
+      <ActiveNavLink {...props} />
+    </Suspense>
   );
 }

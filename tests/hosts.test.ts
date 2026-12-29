@@ -91,3 +91,15 @@ describe("routing helpers", () => {
     expect(isCustomerPassthrough("/dashboard")).toBe(false);
   });
 });
+
+describe("safeNextPath", async () => {
+  const { safeNextPath } = await import("@/lib/app-url");
+  it("keeps same-origin paths", () => {
+    expect(safeNextPath("/dashboard/sites/x?tab=1#a")).toBe("/dashboard/sites/x?tab=1#a");
+  });
+  it("rejects anything that could leave the site", () => {
+    for (const bad of ["https://evil.com", "//evil.com", "/\\evil.com", "\\\\evil.com", "javascript:alert(1)", "", null, 42]) {
+      expect(safeNextPath(bad)).toBe("/dashboard");
+    }
+  });
+});

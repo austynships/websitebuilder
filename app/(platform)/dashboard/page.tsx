@@ -1,60 +1,65 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { CreateSiteDialog } from "@/components/dashboard/create-site-dialog";
 import { DomainStatusText, Icon, ICON, SiteThumbnail, StatusBadge } from "@/components/dashboard/site-ui";
-import {
-  formatDate,
-  formatDateTime,
-  SAMPLE_SITES,
-  SAMPLE_TAKEN_SUBDOMAINS,
-  SAMPLE_USER,
-  siteAddress,
-  SITES_ROOT,
-} from "@/lib/dashboard/sample-data";
-import { canCreateSite, PLANS } from "@/lib/plans";
+import { getOverview, siteAddress, sitesRoot } from "@/lib/dashboard/data";
+import { formatDate, formatDateTime } from "@/lib/dashboard/format";
+import { canCreateSite } from "@/lib/plans";
 
 export const metadata: Metadata = { title: "Sites" };
 
 export default function DashboardPage() {
-  const sites = SAMPLE_SITES;
-  const plan = PLANS[SAMPLE_USER.plan];
-  const canCreate = canCreateSite(SAMPLE_USER.plan, sites.length);
-  const limitMessage = `Your ${plan.name} plan includes ${plan.maxSites} site${plan.maxSites === 1 ? "" : "s"}.`;
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <DashboardHome />
+    </Suspense>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="space-y-10" aria-busy="true" aria-label="Loading your sites">
+      <div className="crd-hero h-64 animate-pulse rounded-3xl" />
+      <div className="grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
+        {[0, 1, 2].map((i) => (
+          <div key={i} className="h-80 animate-pulse rounded-3xl bg-white" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+async function DashboardHome() {
+  const { plan, limits, sites, unreadBySite, recent } = await getOverview();
+  const canCreate = canCreateSite(plan, sites.length);
+  const limitMessage = `Your ${limits.name} plan includes ${limits.maxSites} site${limits.maxSites === 1 ? "" : "s"}.`;
   const live = sites.filter((s) => s.status === "published").length;
-  const unread = sites.flatMap((s) => s.submissions.filter((m) => !m.read)).length;
-  const domains = sites.filter((s) => s.customDomain?.status === "active").length;
-  const recent = sites
-    .flatMap((s) => s.submissions.map((m) => ({ ...m, site: s })))
-    .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))
-    .slice(0, 4);
-  const firstName = SAMPLE_USER.name.split(" ")[0];
+  const unread = Object.values(unreadBySite).reduce((a, b) => a + b, 0);
+  const domains = sites.filter((s) => s.primaryDomain?.status === "active").length;
+  const siteById = new Map(sites.map((s) => [s.id, s]));
+  const createProps = { sitesRoot: sitesRoot(), canCreate, limitMessage };
 
   const stats = [
-    { label: "Sites", value: `${sites.length}`, sub: `of ${plan.maxSites} on ${plan.name}`, icon: ICON.globe },
-    { label: "Live sites", value: `${live}`, sub: `${sites.length - live} in draft`, icon: ICON.rocket },
-    { label: "New enquiries", value: `${unread}`, sub: "unread messages", icon: ICON.inbox },
+    { label: "Sites", value: `${sites.length}`, sub: `of ${limits.maxSites} on ${limits.name}`, icon: ICON.globe },
+    { label: "Live sites", value: `${live}`, sub: `${sites.length - live} not live`, icon: ICON.rocket },
+    { label: "New enquiries", value: `${unread}`, sub: "unread", icon: ICON.inbox },
     { label: "Custom domains", value: `${domains}`, sub: "connected", icon: ICON.globe },
   ];
 
-  const createProps = {
-    sitesRoot: SITES_ROOT,
-    takenSubdomains: [...SAMPLE_TAKEN_SUBDOMAINS],
-    canCreate,
-    limitMessage,
-  };
-
   return (
     <div className="space-y-10">
-      {/* Welcome */}
       <section className="crd-hero crd-rise relative overflow-hidden rounded-3xl px-6 py-8 text-white shadow-xl shadow-[#011B52]/20 sm:px-10 sm:py-10">
         <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-sm font-semibold text-[#ffb27f]">Mission control</p>
-            <h1 className="crd-display mt-1 text-3xl font-extrabold sm:text-4xl">Welcome back, {firstName} 👋</h1>
+            <h1 className="crd-display mt-1 text-3xl font-extrabold sm:text-4xl">{sites.length ? "Welcome back 👋" : "Welcome aboard 🚀"}</h1>
             <p className="mt-2 max-w-lg text-white/70">
-              {unread > 0
-                ? `You have ${unread} new ${unread === 1 ? "enquiry" : "enquiries"} waiting. Here's how your sites are doing.`
-                : "Here's how your sites are doing."}
+              {!sites.length
+                ? "Create your first site to get your business online."
+                : unread > 0
+                  ? `You have ${unread} new ${unread === 1 ? "enquiry" : "enquiries"} waiting.`
+                  : "Here's how your sites are doing."}
             </p>
           </div>
           <CreateSiteDialog {...createProps} />
@@ -76,14 +81,13 @@ export default function DashboardPage() {
         </dl>
       </section>
 
-      {/* Sites */}
       <section aria-labelledby="sites-title">
         <div className="mb-5 flex items-end justify-between">
           <h2 id="sites-title" className="crd-display text-2xl font-extrabold">
             Your sites
           </h2>
           <p className="text-sm text-[#011B52]/60">
-            {sites.length} of {plan.maxSites} sites
+            {sites.length} of {limits.maxSites} site{limits.maxSites === 1 ? "" : "s"}
           </p>
         </div>
 
@@ -91,7 +95,7 @@ export default function DashboardPage() {
           {sites.map((site, i) => (
             <li key={site.id} className="crd-card crd-rise flex flex-col overflow-hidden rounded-3xl border border-[#011B52]/8 bg-white shadow-sm" style={{ ["--i" as string]: i + 1 }}>
               <Link href={`/dashboard/sites/${site.id}`} className="group relative block focus-visible:outline-none" aria-label={`${site.name} settings`}>
-                <SiteThumbnail site={site} className="h-40 border-b border-[#011B52]/8" />
+                <SiteThumbnail name={site.name} theme={site.theme} className="h-40 border-b border-[#011B52]/8" />
                 <span className="absolute right-3 top-3">
                   <StatusBadge status={site.status} />
                 </span>
@@ -103,23 +107,21 @@ export default function DashboardPage() {
                     {site.name}
                   </Link>
                 </h3>
-                <p className="mt-0.5 mb-4 flex items-center gap-1.5 truncate text-sm text-[#011B52]/65">
+                <p className="mb-4 mt-0.5 flex items-center gap-1.5 truncate text-sm text-[#011B52]/65">
                   <Icon d={ICON.globe} className="size-4 shrink-0" />
                   <span className="truncate">{siteAddress(site)}</span>
                 </p>
-                {site.customDomain && site.customDomain.status !== "active" && (
-                  <p className="mt-1 text-xs">
-                    <span className="text-[#011B52]/55">{site.customDomain.hostname} · </span>
-                    <DomainStatusText status={site.customDomain.status} />
+                {site.primaryDomain && site.primaryDomain.status !== "active" && (
+                  <p className="-mt-3 mb-4 text-xs">
+                    <span className="text-[#011B52]/55">{site.primaryDomain.hostname} · </span>
+                    <DomainStatusText status={site.primaryDomain.status} />
                   </p>
                 )}
                 <div className="mt-auto flex items-center justify-between border-t border-[#011B52]/8 pt-4 text-xs text-[#011B52]/60">
-                  <span>
-                    {site.lastPublishedAt ? `Published ${formatDate(site.lastPublishedAt)}` : "Never published"}
-                    {site.hasUnpublishedChanges && site.lastPublishedAt && (
-                      <span className="ml-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-800">Unpublished changes</span>
-                    )}
-                  </span>
+                  <span>{site.publishedAt ? `Published ${formatDate(site.publishedAt)}` : "Not published yet"}</span>
+                  {(unreadBySite[site.id] ?? 0) > 0 && (
+                    <span className="rounded-full bg-[#FF6301] px-2 py-0.5 font-bold text-[#011B52]">{unreadBySite[site.id]} new</span>
+                  )}
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2">
                   <span
@@ -147,41 +149,45 @@ export default function DashboardPage() {
         </ul>
       </section>
 
-      {/* Recent enquiries */}
-      <section aria-labelledby="enquiries-title">
-        <h2 id="enquiries-title" className="crd-display mb-5 text-2xl font-extrabold">
-          Recent enquiries
-        </h2>
-        {recent.length === 0 ? (
-          <p className="rounded-3xl border border-[#011B52]/8 bg-white p-8 text-center text-[#011B52]/60">
-            No enquiries yet. They&apos;ll show up here when visitors use your contact forms.
-          </p>
-        ) : (
-          <ul className="divide-y divide-[#011B52]/8 overflow-hidden rounded-3xl border border-[#011B52]/8 bg-white shadow-sm">
-            {recent.map((m) => (
-              <li key={m.id}>
-                <Link
-                  href={`/dashboard/sites/${m.site.id}#submissions`}
-                  className="flex items-start gap-4 px-5 py-4 transition hover:bg-[#f4f6fb] focus-visible:bg-[#f4f6fb] focus-visible:outline-none"
-                >
-                  <span aria-hidden="true" className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: m.site.theme.primaryColor }}>
-                    {m.name[0]}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-x-2">
-                      <span className="font-semibold">{m.name}</span>
-                      {!m.read && <span className="rounded-full bg-[#FF6301] px-2 py-0.5 text-[10px] font-bold uppercase text-[#011B52]">New</span>}
-                      <span className="text-xs text-[#011B52]/50">via {m.site.name}</span>
-                    </span>
-                    <span className="mt-0.5 block truncate text-sm text-[#011B52]/70">{m.message}</span>
-                  </span>
-                  <span className="hidden shrink-0 text-xs text-[#011B52]/50 sm:block">{formatDateTime(m.receivedAt)}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      {sites.length > 0 && (
+        <section aria-labelledby="enquiries-title">
+          <h2 id="enquiries-title" className="crd-display mb-5 text-2xl font-extrabold">
+            Recent enquiries
+          </h2>
+          {recent.length === 0 ? (
+            <p className="rounded-3xl border border-[#011B52]/8 bg-white p-8 text-center text-[#011B52]/60">
+              No enquiries yet. They&apos;ll show up here when visitors use your contact forms.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#011B52]/8 overflow-hidden rounded-3xl border border-[#011B52]/8 bg-white shadow-sm">
+              {recent.map((m) => {
+                const site = siteById.get(m.siteId);
+                return (
+                  <li key={m.id}>
+                    <Link
+                      href={`/dashboard/sites/${m.siteId}#submissions`}
+                      className="flex items-start gap-4 px-5 py-4 transition hover:bg-[#f4f6fb] focus-visible:bg-[#f4f6fb] focus-visible:outline-none"
+                    >
+                      <span aria-hidden="true" className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-bold text-white" style={{ background: site?.theme.primaryColor ?? "#011B52" }}>
+                        {m.name[0]?.toUpperCase()}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-center gap-x-2">
+                          <span className="font-semibold">{m.name}</span>
+                          {!m.read && <span className="rounded-full bg-[#FF6301] px-2 py-0.5 text-[10px] font-bold uppercase text-[#011B52]">New</span>}
+                          {site && <span className="text-xs text-[#011B52]/50">via {site.name}</span>}
+                        </span>
+                        <span className="mt-0.5 block truncate text-sm text-[#011B52]/70">{m.message || "(no message)"}</span>
+                      </span>
+                      <span className="hidden shrink-0 text-xs text-[#011B52]/50 sm:block">{formatDateTime(m.createdAt)}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }

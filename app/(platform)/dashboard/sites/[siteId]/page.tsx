@@ -1,35 +1,38 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { SiteSettings } from "@/components/dashboard/site-settings";
 import { Icon, ICON, SiteThumbnail, StatusBadge } from "@/components/dashboard/site-ui";
-import { formatDate, getSampleSite, SAMPLE_SITES, SAMPLE_USER, siteAddress, SITES_ROOT } from "@/lib/dashboard/sample-data";
+import { getSiteDetails, siteAddress, sitesRoot } from "@/lib/dashboard/data";
+import { formatDate } from "@/lib/dashboard/format";
 import { PLANS } from "@/lib/plans";
 
-export const instant = false;
+export const metadata: Metadata = { title: "Site settings" };
 
-export function generateStaticParams() {
-  return SAMPLE_SITES.map((s) => ({ siteId: s.id }));
-}
-
-export async function generateMetadata({ params }: PageProps<"/dashboard/sites/[siteId]">): Promise<Metadata> {
-  const site = getSampleSite((await params).siteId);
-  return { title: site ? `${site.name} settings` : "Site not found" };
-}
-
-export default async function SiteSettingsPage({ params }: PageProps<"/dashboard/sites/[siteId]">) {
-  const site = getSampleSite((await params).siteId);
-  if (!site) notFound();
-
+export default function SiteSettingsPage({ params }: PageProps<"/dashboard/sites/[siteId]">) {
   return (
     <div className="space-y-8">
       <Link href="/dashboard" className="inline-flex items-center gap-2 rounded-lg text-sm font-semibold text-[#011B52]/60 hover:text-[#011B52] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#FF6301]">
         <Icon d={ICON.arrowLeft} className="size-4" />
         All sites
       </Link>
+      <Suspense fallback={<div className="h-96 animate-pulse rounded-3xl bg-white" aria-busy="true" aria-label="Loading site" />}>
+        <SiteSettingsContent params={params} />
+      </Suspense>
+    </div>
+  );
+}
 
+async function SiteSettingsContent({ params }: { params: Promise<{ siteId: string }> }) {
+  const details = await getSiteDetails((await params).siteId);
+  if (!details) notFound();
+  const { site, pages, submissions, plan } = details;
+
+  return (
+    <>
       <header className="crd-rise flex flex-col gap-6 sm:flex-row sm:items-center">
-        <SiteThumbnail site={site} className="h-28 w-44 shrink-0 rounded-2xl shadow-lg ring-1 ring-[#011B52]/10" />
+        <SiteThumbnail name={site.name} theme={site.theme} className="h-28 w-44 shrink-0 rounded-2xl shadow-lg ring-1 ring-[#011B52]/10" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-3">
             <h1 className="crd-display truncate text-3xl font-extrabold">{site.name}</h1>
@@ -39,9 +42,7 @@ export default async function SiteSettingsPage({ params }: PageProps<"/dashboard
             <Icon d={ICON.globe} className="size-4" />
             {siteAddress(site)}
           </p>
-          <p className="mt-1 text-sm text-[#011B52]/50">
-            {site.lastPublishedAt ? `Last published ${formatDate(site.lastPublishedAt)}` : "Not published yet"} · {site.template} template
-          </p>
+          <p className="mt-1 text-sm text-[#011B52]/50">{site.publishedAt ? `Last published ${formatDate(site.publishedAt)}` : "Not published yet"}</p>
         </div>
         <span
           aria-disabled="true"
@@ -52,8 +53,12 @@ export default async function SiteSettingsPage({ params }: PageProps<"/dashboard
           Edit site
         </span>
       </header>
-
-      <SiteSettings site={site} sitesRoot={SITES_ROOT} canUseCustomDomain={PLANS[SAMPLE_USER.plan].customDomains} />
-    </div>
+      {site.status === "suspended" && (
+        <p role="alert" className="rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-900 ring-1 ring-red-200">
+          This site has been suspended and isn&apos;t visible to visitors. Contact support if you think this is a mistake.
+        </p>
+      )}
+      <SiteSettings site={site} pages={pages} submissions={submissions} sitesRoot={sitesRoot()} canUseCustomDomain={PLANS[plan].customDomains} />
+    </>
   );
 }

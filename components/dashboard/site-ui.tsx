@@ -1,8 +1,9 @@
-import type { DomainStatus, SampleSite } from "@/lib/dashboard/sample-data";
+import type { DashboardSite, DomainStatus } from "@/lib/dashboard/data";
+import type { Theme } from "@/lib/sites/theme";
 
 /** A miniature, decorative render of the site using its theme colours. */
-export function SiteThumbnail({ site, className = "" }: { site: SampleSite; className?: string }) {
-  const { primaryColor: p, backgroundColor: bg, radius } = site.theme;
+export function SiteThumbnail({ name, theme, className = "" }: { name: string; theme: Theme; className?: string }) {
+  const { primaryColor: p, backgroundColor: bg, radius } = theme;
   const r = radius === "none" ? "0px" : radius === "small" ? "3px" : "8px";
   return (
     <div aria-hidden="true" className={`overflow-hidden ${className}`} style={{ background: bg }}>
@@ -16,7 +17,7 @@ export function SiteThumbnail({ site, className = "" }: { site: SampleSite; clas
       </div>
       <div className="px-3 pb-3 pt-4" style={{ background: `linear-gradient(180deg, ${p}22, transparent)` }}>
         <div className="crd-display truncate text-[13px] font-bold leading-tight" style={{ color: p }}>
-          {site.name}
+          {name}
         </div>
         <div className="mt-1.5 h-1 w-3/4 rounded-full" style={{ background: `${p}33` }} />
         <div className="mt-1 h-1 w-1/2 rounded-full" style={{ background: `${p}33` }} />
@@ -37,7 +38,7 @@ const SITE_STATUS = {
   suspended: { label: "Suspended", cls: "bg-red-50 text-red-700 ring-red-600/20", dot: "bg-red-500" },
 } as const;
 
-export function StatusBadge({ status }: { status: SampleSite["status"] }) {
+export function StatusBadge({ status }: { status: DashboardSite["status"] }) {
   const s = SITE_STATUS[status];
   return (
     <span className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold ring-1 ring-inset ${s.cls}`}>
@@ -78,4 +79,6 @@ export const ICON = {
   arrowLeft: "M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18",
   check: "m4.5 12.75 6 6 9-13.5",
   x: "M6 18 18 6M6 6l12 12",
+  user: "M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.1a7.5 7.5 0 0 1 15 0A17.9 17.9 0 0 1 12 21.75c-2.7 0-5.2-.6-7.5-1.65Z",
+  logout: "M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6a2.25 2.25 0 0 0-2.25 2.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15m3 0 3-3m0 0-3-3m3 3H9",
 };
