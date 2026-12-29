@@ -124,14 +124,13 @@ async function DashboardHome() {
                   )}
                 </div>
                 <div className="mt-4 grid grid-cols-2 gap-2">
-                  <span
-                    aria-disabled="true"
-                    title="The editor arrives in the next milestone"
-                    className="inline-flex cursor-not-allowed items-center justify-center gap-1.5 rounded-xl bg-[#011B52] px-3 py-2.5 text-sm font-semibold text-white opacity-90"
+                  <Link
+                    href={`/editor/${site.id}`}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#011B52] px-3 py-2.5 text-sm font-semibold text-white transition hover:bg-[#0a2a6e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6301]"
                   >
                     <Icon d={ICON.pencil} className="size-4" />
                     Edit site
-                  </span>
+                  </Link>
                   <Link
                     href={`/dashboard/sites/${site.id}`}
                     className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[#011B52]/12 px-3 py-2.5 text-sm font-semibold transition hover:border-[#FF6301] hover:text-[#d14f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6301]"

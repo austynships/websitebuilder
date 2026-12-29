@@ -44,14 +44,13 @@ async function SiteSettingsContent({ params }: { params: Promise<{ siteId: strin
           </p>
           <p className="mt-1 text-sm text-[#011B52]/50">{site.publishedAt ? `Last published ${formatDate(site.publishedAt)}` : "Not published yet"}</p>
         </div>
-        <span
-          aria-disabled="true"
-          title="The editor arrives in the next milestone"
-          className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl bg-[#011B52] px-5 py-3 text-sm font-bold text-white opacity-90"
+        <Link
+          href={`/editor/${site.id}`}
+          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#011B52] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0a2a6e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6301]"
         >
           <Icon d={ICON.pencil} className="size-4" />
           Edit site
-        </span>
+        </Link>
       </header>
       {site.status === "suspended" && (
         <p role="alert" className="rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-900 ring-1 ring-red-200">

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState, useTransition } from "react";
 import { deleteSite, deleteSubmission, renameSite, saveTheme, setSubmissionRead, type ActionResult } from "@/lib/dashboard/actions";
@@ -326,10 +327,10 @@ export function SiteSettings({ site, pages, submissions: initialSubmissions, sit
                 </h2>
                 <p className="mt-1 text-sm text-[#011B52]/60">Add, rename and reorder pages in the editor.</p>
               </div>
-              <span aria-disabled="true" title="The editor arrives in the next milestone" className={`${ghostBtn} cursor-not-allowed opacity-60`}>
+              <Link href={`/editor/${site.id}`} className={ghostBtn}>
                 <Icon d={ICON.pencil} className="size-4" />
                 Open editor
-              </span>
+              </Link>
             </div>
             {pages.length === 0 ? (
               <p className="mt-6 rounded-2xl bg-[#f4f6fb] p-6 text-center text-[#011B52]/60">No pages yet.</p>

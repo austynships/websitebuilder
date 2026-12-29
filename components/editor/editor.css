@@ -1,0 +1,72 @@
+/* Editor chrome (our top bar, dialogs and custom fields). Puck styles itself. */
+
+.cr-editor { display: flex; flex-direction: column; height: 100dvh; background: #f4f6fb; color: #011b52; font-family: ui-sans-serif, system-ui, sans-serif; }
+.cr-puck { flex: 1; min-height: 0; overflow: hidden; }
+.cr-puck > div { height: 100%; }
+/* Puck sizes its layout to the window; fit it under our top bar instead. */
+.cr-puck [class*="_PuckLayout_"] { height: 100% !important; }
+
+.cr-topbar { display: flex; align-items: center; gap: .6rem; padding: .55rem .9rem; background: #011b52; color: #fff; flex-wrap: wrap; }
+.cr-back { color: #fff; font-weight: 600; text-decoration: none; padding: .35rem .6rem; border-radius: .5rem; }
+.cr-back:hover { background: rgba(255,255,255,.1); }
+.cr-site-name { font-weight: 700; max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cr-select { background: rgba(255,255,255,.1); color: #fff; border: 1px solid rgba(255,255,255,.25); border-radius: .55rem; padding: .4rem .6rem; font: inherit; font-size: .9rem; max-width: 16rem; }
+.cr-select option { color: #011b52; }
+.cr-status { margin-left: auto; display: inline-flex; align-items: center; gap: .45rem; font-size: .85rem; font-weight: 600; }
+.cr-dot { width: .55rem; height: .55rem; border-radius: 99px; background: #34d399; }
+.cr-status-unsaved .cr-dot, .cr-status-saving .cr-dot { background: #fbbf24; }
+.cr-status-saving .cr-dot { animation: cr-pulse 1s infinite; }
+.cr-status-error .cr-dot, .cr-status-conflict .cr-dot { background: #f87171; }
+@keyframes cr-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .cr-status-saving .cr-dot { animation: none; } }
+
+.cr-banner { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; padding: .7rem 1rem; background: #fef3c7; color: #78350f; font-size: .9rem; border-bottom: 1px solid #fcd34d; }
+.cr-banner-danger { background: #fee2e2; color: #7f1d1d; border-color: #fca5a5; }
+
+.cr-btn { display: inline-flex; align-items: center; justify-content: center; gap: .35rem; padding: .45rem .85rem; border-radius: .55rem; border: 1px solid rgba(1,27,82,.18); background: #fff; color: #011b52; font: inherit; font-size: .85rem; font-weight: 600; cursor: pointer; }
+.cr-topbar .cr-btn { background: rgba(255,255,255,.1); color: #fff; border-color: rgba(255,255,255,.25); }
+.cr-btn:hover:not(:disabled) { border-color: #ff6301; }
+.cr-btn:disabled, .cr-btn[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }
+.cr-btn-primary, .cr-topbar .cr-btn-primary, .cr-banner .cr-btn-primary { background: #ff6301; color: #011b52; border-color: #ff6301; }
+.cr-btn-ghost { background: transparent; }
+.cr-btn-danger { background: #dc2626; color: #fff; border-color: #dc2626; }
+.cr-danger-text { color: #b91c1c; }
+.cr-icon-btn { width: 2rem; height: 2rem; border-radius: .5rem; border: 1px solid rgba(1,27,82,.15); background: #fff; cursor: pointer; font-size: .95rem; }
+.cr-icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.cr-editor :is(button, a, select, input, textarea, label):focus-visible { outline: 3px solid #ff6301; outline-offset: 2px; }
+.cr-image-actions:has(input:focus-visible) label { outline: 3px solid #ff6301; outline-offset: 2px; }
+
+.cr-visually-hidden { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.cr-field-label { display: block; font-size: .8rem; font-weight: 600; margin-bottom: .35rem; color: #011b52; }
+.cr-input { width: 100%; border: 1px solid rgba(1,27,82,.18); border-radius: .5rem; padding: .5rem .65rem; font: inherit; font-size: .9rem; background: #fff; color: #011b52; }
+.cr-hint { margin: .45rem 0 0; font-size: .75rem; color: rgba(1,27,82,.6); line-height: 1.4; }
+.cr-hint-inline { font-weight: 400; color: rgba(1,27,82,.55); }
+.cr-error { margin: .45rem 0 0; font-size: .8rem; color: #b91c1c; font-weight: 600; line-height: 1.4; }
+.cr-row { display: flex; gap: .5rem; align-items: flex-start; flex-wrap: wrap; }
+.cr-grow { flex: 1 1 12rem; }
+.cr-mt { margin-top: .75rem; }
+.cr-mb { margin-bottom: .75rem; }
+
+.cr-image-field, .cr-location-field { font-family: ui-sans-serif, system-ui, sans-serif; }
+.cr-image-preview { width: 100%; aspect-ratio: 16/10; object-fit: cover; border-radius: .5rem; border: 1px solid rgba(1,27,82,.12); }
+.cr-image-empty { display: flex; align-items: center; justify-content: center; aspect-ratio: 16/10; border: 2px dashed rgba(1,27,82,.18); border-radius: .5rem; font-size: .8rem; color: rgba(1,27,82,.55); }
+.cr-image-actions { display: flex; gap: .4rem; margin-top: .5rem; }
+
+.cr-dialog { margin: auto; width: min(44rem, calc(100vw - 2rem)); max-height: calc(100dvh - 3rem); border: 0; border-radius: 1rem; padding: 1.4rem; color: #011b52; box-shadow: 0 25px 60px rgba(1,27,82,.35); }
+.cr-dialog::backdrop { background: rgba(1,27,82,.55); }
+.cr-dialog-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.cr-dialog h2 { font-size: 1.35rem; font-weight: 800; }
+.cr-dialog h3 { font-size: 1rem; font-weight: 700; margin-bottom: .6rem; }
+.cr-page-list { list-style: none; padding: 0; margin: 0; border: 1px solid rgba(1,27,82,.1); border-radius: .75rem; }
+.cr-page-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .7rem .85rem; flex-wrap: wrap; }
+.cr-page-row + .cr-page-row { border-top: 1px solid rgba(1,27,82,.08); }
+.cr-page-info { display: flex; flex-direction: column; min-width: 0; }
+.cr-page-title { font-weight: 700; display: flex; align-items: center; gap: .4rem; flex-wrap: wrap; }
+.cr-page-path { font-family: ui-monospace, monospace; font-size: .8rem; color: rgba(1,27,82,.6); }
+.cr-page-actions { display: flex; gap: .35rem; align-items: center; flex-wrap: wrap; }
+.cr-page-form { width: 100%; }
+.cr-chip { font-size: .7rem; font-weight: 700; background: rgba(1,27,82,.07); border-radius: 99px; padding: .1rem .5rem; }
+.cr-confirm { display: inline-flex; gap: .35rem; align-items: center; font-size: .85rem; font-weight: 600; }
+.cr-add-page { margin-top: 1.25rem; padding-top: 1.1rem; border-top: 1px solid rgba(1,27,82,.1); }
+
+@media (max-width: 640px) { .cr-hide-sm { display: none; } .cr-site-name { display: none; } }

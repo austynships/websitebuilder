@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { contrastRatio, luminance } from "@/lib/dashboard/contrast";
 
 const hexColor = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
@@ -33,4 +34,36 @@ export type Theme = z.infer<typeof themeSchema>;
 /** Parses stored theme JSON, falling back to defaults for anything invalid. */
 export function parseTheme(value: unknown): Theme {
   return themeSchema.parse(value && typeof value === "object" ? value : {});
+}
+
+// ---------------------------------------------------------------------------
+// CSS variables for rendering a site with its theme.
+
+
+const DARK = "#0f172a";
+const LIGHT = "#ffffff";
+
+/** The more readable of dark or white text on a colour. */
+function readableOn(color: string): string {
+  return (contrastRatio(DARK, color) ?? 0) >= (contrastRatio(LIGHT, color) ?? 0) ? DARK : LIGHT;
+}
+
+const RADIUS_PX: Record<Theme["radius"], [number, number]> = { none: [0, 0], small: [6, 10], large: [14, 24] };
+
+export function themeVars(theme: Theme): Record<string, string> {
+  const text = readableOn(theme.backgroundColor);
+  const darkBg = (luminance(theme.backgroundColor) ?? 1) < 0.18;
+  const [radius, radiusLg] = RADIUS_PX[theme.radius];
+  return {
+    "--site-primary": theme.primaryColor,
+    "--site-on-primary": readableOn(theme.primaryColor),
+    "--site-bg": theme.backgroundColor,
+    "--site-text": text,
+    "--site-muted": darkBg ? "rgba(255,255,255,.72)" : "rgba(15,23,42,.68)",
+    "--site-surface": darkBg ? "rgba(255,255,255,.06)" : "#ffffff",
+    "--site-border": darkBg ? "rgba(255,255,255,.14)" : "rgba(15,23,42,.1)",
+    "--site-tint": `color-mix(in srgb, ${theme.primaryColor} 9%, ${theme.backgroundColor})`,
+    "--site-radius": `${radius}px`,
+    "--site-radius-lg": `${radiusLg}px`,
+  };
 }

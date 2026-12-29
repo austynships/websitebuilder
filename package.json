@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "seed": "tsx --conditions=react-server --env-file=.env.local scripts/seed.ts",
     "domain": "tsx --conditions=react-server --env-file=.env.local scripts/domain.ts",
@@ -15,6 +16,7 @@
     "db:reset": "supabase db reset"
   },
   "dependencies": {
+    "@puckeditor/core": "0.24.3",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.121.0",
     "@vercel/sdk": "^1.28.81",
@@ -25,6 +27,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
@@ -36,5 +39,10 @@
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
-  "packageManager": "pnpm@9.15.0"
+  "packageManager": "pnpm@9.15.0",
+  "pnpm": {
+    "overrides": {
+      "@puckeditor/cli": "0.25.0-canary.8b6e0f33"
+    }
+  }
 }

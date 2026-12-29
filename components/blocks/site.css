@@ -1,0 +1,66 @@
+/* Styles shared by every block on a customer site. Values come from the
+   site's theme as CSS variables (lib/sites/theme.ts themeVars). */
+
+.site-root {
+  background: var(--site-bg);
+  color: var(--site-text);
+  font-family: var(--site-font-body), ui-sans-serif, system-ui, sans-serif;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100%;
+}
+.site-root :where(h1, h2, h3, h4) {
+  font-family: var(--site-font-heading), ui-serif, Georgia, serif;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.site-root :where(a, button, input, textarea, summary, select):focus-visible {
+  outline: 3px solid var(--site-primary);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 6px var(--site-bg);
+}
+.site-muted { color: var(--site-muted); }
+.site-tint { background: var(--site-tint); }
+.site-surface {
+  background: var(--site-surface);
+  border: 1px solid var(--site-border);
+  border-radius: var(--site-radius-lg);
+}
+.site-radius { border-radius: var(--site-radius); }
+.site-radius-lg { border-radius: var(--site-radius-lg); }
+.site-accent { color: var(--site-primary); }
+.site-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 3rem;
+  padding: 0.75rem 1.4rem;
+  border-radius: var(--site-radius);
+  font-weight: 600;
+  text-decoration: none;
+  transition: transform 0.15s ease, filter 0.15s ease, background 0.15s ease;
+}
+.site-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.site-btn-primary { background: var(--site-primary); color: var(--site-on-primary); }
+.site-btn-outline { border: 2px solid currentColor; color: inherit; }
+.site-input {
+  width: 100%;
+  border: 1px solid var(--site-border);
+  background: var(--site-bg);
+  color: var(--site-text);
+  border-radius: var(--site-radius);
+  padding: 0.75rem 1rem;
+  font: inherit;
+}
+.site-input:focus { border-color: var(--site-primary); }
+.site-placeholder {
+  background:
+    repeating-linear-gradient(135deg, transparent 0 12px, var(--site-border) 12px 13px),
+    var(--site-tint);
+}
+@media (prefers-reduced-motion: reduce) {
+  .site-btn { transition: none; }
+  .site-btn:hover { transform: none; }
+}

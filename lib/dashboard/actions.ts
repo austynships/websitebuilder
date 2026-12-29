@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { DomainInputError, disconnectDomain } from "@/lib/domains/service";
+import { deleteSiteImages } from "@/lib/images/storage";
 import { PLANS } from "@/lib/plans";
 import { rateLimit } from "@/lib/rate-limit";
 import { isValidSubdomain, RESERVED_SUBDOMAINS } from "@/lib/reserved";
@@ -71,7 +72,7 @@ export async function createSite(_prev: CreateSiteState, form: FormData): Promis
     p_subdomain: subdomain,
     p_max_sites: PLANS[plan].maxSites,
     p_theme: template.theme,
-    p_pages: template.pages,
+    p_pages: template.pages({ businessName: name.data }),
   });
   if (error) {
     if (error.message.includes("site_limit_reached")) {
@@ -143,6 +144,8 @@ export async function deleteSite(siteId: string, confirm: string): Promise<Actio
   const domains = (site.domains ?? []) as { hostname: string; role: string }[];
   const removeError = await detachDomains(domains);
   if (removeError) return { ok: false, message: removeError };
+  const imageError = await removeImages([siteId]);
+  if (imageError) return { ok: false, message: imageError };
 
   const { error: deleteError } = await supabaseAdmin().from("sites").delete().eq("id", siteId).eq("owner_id", user.id);
   if (deleteError) {
@@ -151,6 +154,17 @@ export async function deleteSite(siteId: string, confirm: string): Promise<Actio
   }
   expireSite(siteId, [`${site.subdomain}.${sitesRoot()}`, ...domains.map((d) => d.hostname)]);
   redirect("/dashboard");
+}
+
+/** Deletes the sites' uploaded images. Returns an error message, or null. */
+async function removeImages(siteIds: string[]): Promise<string | null> {
+  try {
+    for (const id of siteIds) await deleteSiteImages(id);
+    return null;
+  } catch (err) {
+    console.error(err instanceof Error ? err.message : err);
+    return "We couldn't delete the site's images, so nothing was deleted. Please try again.";
+  }
 }
 
 /** Detaches primary domains (and their redirects) from Vercel. Returns an error message, or null. */
@@ -197,9 +211,9 @@ export async function deleteSubmission(id: string): Promise<ActionResult> {
 
 /**
  * Deletes the account (PRD 8.1): detaches every custom domain from Vercel,
- * then deletes the user, which cascades to their sites and all site data.
- * Cancelling the Stripe subscription and deleting images are added with
- * billing (Milestone 6) and image uploads.
+ * deletes uploaded images, then deletes the user, which cascades to their sites and all site data.
+ * Images are deleted too. Cancelling the Stripe subscription is added with
+ * billing (Milestone 6).
  */
 export async function deleteAccount(confirmEmail: string): Promise<ActionResult> {
   const user = await requireUser();
@@ -215,6 +229,9 @@ export async function deleteAccount(confirmEmail: string): Promise<ActionResult>
     const removeError = await detachDomains((site.domains ?? []) as { hostname: string; role: string }[]);
     if (removeError) return { ok: false, message: removeError.replace("nothing was deleted", "your account wasn't deleted") };
   }
+
+  const imageError = await removeImages((sites ?? []).map((site) => site.id));
+  if (imageError) return { ok: false, message: imageError.replace("nothing was deleted", "your account wasn't deleted") };
 
   const { error: deleteError } = await supabaseAdmin().auth.admin.deleteUser(user.id);
   if (deleteError) {
