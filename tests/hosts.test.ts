@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { classifyHost, isCustomerPassthrough, normalizeHost, siteRewritePath } from "@/lib/hosts";
+import { classifyHost, isCustomerPassthrough, isMarketingPath, normalizeHost, siteRewritePath } from "@/lib/hosts";
 
 const config = { appHost: "app.platform.com", sitesRoot: "sites.com" };
 
@@ -48,6 +48,31 @@ describe("classifyHost", () => {
     for (const host of [null, "localhost", "bad_host.com", "[::1]", "-x.com"]) {
       expect(classifyHost(host, config)).toEqual({ kind: "invalid" });
     }
+  });
+});
+
+describe("marketing host", () => {
+  const withMarketing = { appHost: "app.clickrockets.com", sitesRoot: "clickrockets.com", marketingHost: "clickrockets.com" };
+
+  it("wins over the sites root when they are the same domain", () => {
+    expect(classifyHost("clickrockets.com", withMarketing)).toEqual({ kind: "marketing" });
+    expect(classifyHost("acme.clickrockets.com", withMarketing)).toMatchObject({ kind: "subdomain", subdomain: "acme" });
+    expect(classifyHost("app.clickrockets.com", withMarketing)).toEqual({ kind: "app" });
+  });
+
+  it("works locally on bare localhost", () => {
+    const local = { appHost: "app.localhost:3000", sitesRoot: "localhost", marketingHost: "localhost:3000" };
+    expect(classifyHost("localhost", local)).toEqual({ kind: "marketing" });
+    expect(classifyHost("demo.localhost", local)).toMatchObject({ kind: "subdomain" });
+  });
+
+  it("is ignored when not configured", () => {
+    expect(classifyHost("sites.com", config)).toEqual({ kind: "invalid" });
+  });
+
+  it("allows only the landing page and its icons", () => {
+    for (const p of ["/", "/robots.txt", "/icon-1tixr7.png", "/apple-icon-1tixr7.png"]) expect(isMarketingPath(p)).toBe(true);
+    for (const p of ["/login", "/dashboard", "/sites/x", "/icon/../x", "/api/public/forms"]) expect(isMarketingPath(p)).toBe(false);
   });
 });
 

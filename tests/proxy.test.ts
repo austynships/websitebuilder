@@ -6,6 +6,7 @@ let proxy: typeof import("@/proxy").proxy;
 beforeAll(async () => {
   process.env.NEXT_PUBLIC_APP_HOST = "app.platform.com";
   process.env.NEXT_PUBLIC_SITES_ROOT = "sites.com";
+  process.env.NEXT_PUBLIC_MARKETING_HOST = "platform.com";
   ({ proxy } = await import("@/proxy"));
 });
 
@@ -52,5 +53,23 @@ describe("proxy", () => {
   it("returns 404 for invalid and reserved hosts", () => {
     expect(proxy(request("www.sites.com")).status).toBe(404);
     expect(proxy(request("sites.com")).status).toBe(404);
+  });
+
+  it("serves the landing page and its icons on the marketing host", () => {
+    for (const path of ["/", "/icon-1tixr7.png", "/apple-icon-1tixr7.png"]) {
+      const res = proxy(request("platform.com", path));
+      expect(res.status).toBe(200);
+      expect(rewriteOf(res)).toBeNull();
+    }
+    expect(proxy(request("platform.com")).headers.get("x-frame-options")).toBe("DENY");
+  });
+
+  it("redirects other marketing-host paths to the app host", () => {
+    const res = proxy(request("platform.com", "/login?next=%2Fdashboard"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe("https://app.platform.com/login?next=%2Fdashboard");
+    expect(proxy(request("platform.com", "/sites/demo.sites.com")).headers.get("location")).toBe(
+      "https://app.platform.com/sites/demo.sites.com",
+    );
   });
 });

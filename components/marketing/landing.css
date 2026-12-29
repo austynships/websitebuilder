@@ -1,0 +1,183 @@
+/* ClickRockets landing page. Classes are prefixed cr- so nothing leaks into customer sites. */
+
+.cr-page {
+  --cr-navy: #011b52;
+  --cr-navy-deep: #00103a;
+  --cr-orange: #ff6301;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+
+.cr-display {
+  font-family: var(--font-cr-display), var(--font-geist-sans), system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+/* Deep space background with a soft orange horizon glow. */
+.cr-space {
+  background:
+    radial-gradient(60rem 30rem at 85% 0%, rgb(255 99 1 / 0.18), transparent 60%),
+    radial-gradient(50rem 40rem at 10% 10%, rgb(58 92 255 / 0.22), transparent 60%),
+    radial-gradient(80rem 30rem at 50% 115%, rgb(255 99 1 / 0.28), transparent 60%),
+    linear-gradient(180deg, var(--cr-navy-deep) 0%, var(--cr-navy) 70%, #0a2468 100%);
+}
+
+.cr-grid {
+  background-image:
+    linear-gradient(rgb(255 255 255 / 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(255 255 255 / 0.05) 1px, transparent 1px);
+  background-size: 64px 64px;
+  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 70%);
+}
+
+.cr-star {
+  position: absolute;
+  border-radius: 9999px;
+  background: white;
+  animation: cr-twinkle var(--d, 4s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes cr-twinkle {
+  0%, 100% { opacity: 0.15; transform: scale(0.8); }
+  50% { opacity: 0.9; transform: scale(1); }
+}
+
+/* Gradient text for the headline accent. */
+.cr-gradient-text {
+  background: linear-gradient(90deg, #ff6301 0%, #ff9a3c 50%, #ffd27a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* The rocket gently floats; its glow pulses like an engine. */
+.cr-float {
+  animation: cr-float 6s ease-in-out infinite;
+}
+
+@keyframes cr-float {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50% { transform: translate3d(6px, -14px, 0) rotate(-1.5deg); }
+}
+
+.cr-engine-glow {
+  background: radial-gradient(circle, rgb(255 140 40 / 0.75) 0%, rgb(255 99 1 / 0.25) 40%, transparent 70%);
+  animation: cr-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes cr-pulse {
+  0%, 100% { opacity: 0.65; transform: scale(0.92); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
+
+/* Orbit rings around the hero art. */
+.cr-orbit {
+  border: 1px dashed rgb(255 255 255 / 0.14);
+  border-radius: 9999px;
+  animation: cr-spin 60s linear infinite;
+}
+
+.cr-orbit-dot {
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: var(--cr-orange);
+  box-shadow: 0 0 16px 4px rgb(255 99 1 / 0.6);
+}
+
+@keyframes cr-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Floating chips over the browser mockup. */
+.cr-bob {
+  animation: cr-bob 5s ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+}
+
+@keyframes cr-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+/* Shooting star across the hero. */
+.cr-shooting-star {
+  position: absolute;
+  height: 2px;
+  width: 140px;
+  background: linear-gradient(90deg, transparent, white);
+  border-radius: 9999px;
+  opacity: 0;
+  animation: cr-shoot 9s ease-in infinite;
+  animation-delay: var(--delay, 2s);
+}
+
+@keyframes cr-shoot {
+  0% { opacity: 0; transform: translate(0, 0) rotate(-25deg); }
+  3% { opacity: 1; }
+  12% { opacity: 0; transform: translate(-480px, 220px) rotate(-25deg); }
+  100% { opacity: 0; transform: translate(-480px, 220px) rotate(-25deg); }
+}
+
+/* Call-to-action shine. */
+.cr-cta {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 30px -8px rgb(255 99 1 / 0.7);
+}
+
+.cr-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 30%, rgb(255 255 255 / 0.45) 50%, transparent 70%);
+  transform: translateX(-120%);
+  animation: cr-shine 4s ease-in-out infinite;
+}
+
+@keyframes cr-shine {
+  0%, 60% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+
+.cr-card {
+  transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+}
+
+.cr-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 24px 48px -20px rgb(1 27 82 / 0.35);
+  border-color: rgb(255 99 1 / 0.45);
+}
+
+.cr-pop {
+  animation: cr-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.3);
+}
+
+@keyframes cr-pop {
+  from { opacity: 0; transform: scale(0.94) translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Fade-up on load, staggered with --i. */
+.cr-rise {
+  animation: cr-rise 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation-delay: calc(var(--i, 0) * 110ms);
+}
+
+@keyframes cr-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cr-page *,
+  .cr-page *::before,
+  .cr-page *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -4,6 +4,7 @@ import {
   SITES_PREFIX,
   classifyHost,
   isCustomerPassthrough,
+  isMarketingPath,
   normalizeHost,
   siteRewritePath,
 } from "@/lib/hosts";
@@ -24,11 +25,20 @@ function withBaseHeaders(res: NextResponse): NextResponse {
   return res;
 }
 
+/** Headers for pages we own (app and marketing hosts). */
+function withPlatformHeaders(res: NextResponse): NextResponse {
+  // A full Content Security Policy is added with the dashboard in Milestone 2.
+  res.headers.set("X-Frame-Options", "DENY");
+  res.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
+  return withBaseHeaders(res);
+}
+
 export function proxy(request: NextRequest) {
   const host = normalizeHost(request.headers.get("host"));
   const target = classifyHost(host, {
     appHost: process.env.NEXT_PUBLIC_APP_HOST ?? "",
     sitesRoot: process.env.NEXT_PUBLIC_SITES_ROOT ?? "",
+    marketingHost: process.env.NEXT_PUBLIC_MARKETING_HOST || undefined,
   });
   const { pathname } = request.nextUrl;
 
@@ -42,11 +52,15 @@ export function proxy(request: NextRequest) {
 
     case "app": {
       if (pathname === SITES_PREFIX || pathname.startsWith(`${SITES_PREFIX}/`)) return notFound();
-      const res = NextResponse.next({ request: { headers } });
-      // A full Content Security Policy is added with the dashboard in Milestone 2.
-      res.headers.set("X-Frame-Options", "DENY");
-      res.headers.set("Content-Security-Policy", "frame-ancestors 'none'");
-      return withBaseHeaders(res);
+      return withPlatformHeaders(NextResponse.next({ request: { headers } }));
+    }
+
+    case "marketing": {
+      if (isMarketingPath(pathname)) {
+        return withPlatformHeaders(NextResponse.next({ request: { headers } }));
+      }
+      const url = new URL(`${request.nextUrl.pathname}${request.nextUrl.search}`, `${request.nextUrl.protocol}//${process.env.NEXT_PUBLIC_APP_HOST}`);
+      return withBaseHeaders(NextResponse.redirect(url, 307));
     }
 
     case "subdomain":
