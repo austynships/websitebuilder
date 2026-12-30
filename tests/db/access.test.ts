@@ -98,7 +98,8 @@ describe.skipIf(!isLocal)("access rules (two users, local database)", () => {
     const c = A().client;
     expect((await c.from("sites").update({ name: "hacked" }).eq("id", B().siteId).select()).data).toEqual([]);
     expect((await c.from("pages").update({ title: "hacked" }).eq("id", B().pageId).select()).data).toEqual([]);
-    expect((await c.from("pages").delete().eq("id", B().pageId).select()).data).toEqual([]);
+    expect((await c.from("pages").delete().eq("id", B().pageId)).error?.code).toBe("42501");
+    expect((await c.rpc("delete_page", { p_page: B().pageId })).error?.code).toBe("P0002");
     expect((await c.from("form_submissions").update({ read_at: new Date().toISOString() }).eq("id", B().submissionId).select()).data).toEqual([]);
     expect((await c.from("form_submissions").delete().eq("id", B().submissionId).select()).data).toEqual([]);
 
@@ -148,20 +149,55 @@ describe.skipIf(!isLocal)("access rules (two users, local database)", () => {
 
   it("can't write published page content or bypass the plan limit", async () => {
     const c = A().client;
-    expect((await c.from("pages").update({ published_data: { hacked: true } } as never).eq("id", A().pageId)).error?.code).toBe("42501");
+    for (const patch of [{ published_data: { hacked: true } }, { published_path: "/x" }, { published_at: new Date().toISOString() }, { deleted_at: null }]) {
+      expect((await c.from("pages").update(patch as never).eq("id", A().pageId)).error?.code, JSON.stringify(patch)).toBe("42501");
+    }
+    expect((await c.rpc("publish_site", { p_site: A().siteId, p_versions: {} })).error).not.toBeNull();
+    expect((await c.rpc("unpublish_site", { p_site: A().siteId })).error).not.toBeNull();
     expect((await c.from("sites").insert({ owner_id: A().id, name: "Extra", subdomain: `extra-${run}` } as never)).error?.code).toBe("42501");
     expect((await c.rpc("create_site", { p_owner: A().id, p_name: "x", p_subdomain: `rpc-${run}`, p_max_sites: 99, p_theme: {}, p_pages: [] })).error).not.toBeNull();
   });
 
   it("can't delete their home page, but can edit safe fields of their own rows", async () => {
     const c = A().client;
-    expect((await c.from("pages").delete().eq("id", A().homeId).select()).data).toEqual([]);
+    expect((await c.rpc("delete_page", { p_page: A().homeId })).error?.code).toBe("23514");
     expect((await c.from("sites").update({ name: "Renamed" }).eq("id", A().siteId).select("name")).data).toEqual([{ name: "Renamed" }]);
     expect((await c.from("pages").update({ title: "About us" }).eq("id", A().pageId).select("title")).data).toEqual([{ title: "About us" }]);
     expect((await c.from("form_submissions").update({ read_at: new Date().toISOString() }).eq("id", A().submissionId).select("id")).data).toHaveLength(1);
   });
 
   // --- Anonymous users and internal tables --------------------------------
+
+  it("publish copies drafts in one go; deletes and renames wait for it", async () => {
+    const c = A().client;
+    const { data: pages } = await admin.from("pages").select("id, draft_version").eq("site_id", A().siteId);
+    const versions = Object.fromEntries(pages!.map((p) => [p.id, p.draft_version]));
+
+    // A stale version is refused and nothing is published.
+    const stale = { ...versions, [A().homeId]: versions[A().homeId] - 1 };
+    expect((await admin.rpc("publish_site", { p_site: A().siteId, p_versions: stale })).error?.code).toBe("40001");
+    expect((await admin.from("sites").select("published_at").eq("id", A().siteId).single()).data!.published_at).toBeNull();
+
+    expect((await admin.rpc("publish_site", { p_site: A().siteId, p_versions: versions })).error).toBeNull();
+    const live = await admin.from("pages").select("path, published_path, published_title, title").eq("id", A().pageId).single();
+    expect(live.data!.published_path).toBe(live.data!.path);
+    expect(live.data!.published_title).toBe(live.data!.title);
+
+    // Rename and delete in the draft: the live address stays until the next publish.
+    await c.from("pages").update({ path: "/renamed" }).eq("id", A().pageId);
+    expect((await admin.from("pages").select("published_path").eq("id", A().pageId).single()).data!.published_path).toBe(live.data!.path);
+    expect((await c.rpc("delete_page", { p_page: A().pageId })).error).toBeNull();
+    const pending = await admin.from("pages").select("deleted_at, published_at").eq("id", A().pageId).single();
+    expect(pending.data!.deleted_at).not.toBeNull();
+    expect(pending.data!.published_at).not.toBeNull();
+
+    const { data: after } = await admin.from("pages").select("id, draft_version").eq("site_id", A().siteId).is("deleted_at", null);
+    expect((await admin.rpc("publish_site", { p_site: A().siteId, p_versions: Object.fromEntries(after!.map((p) => [p.id, p.draft_version])) })).error).toBeNull();
+    expect((await admin.from("pages").select("id").eq("id", A().pageId).maybeSingle()).data).toBeNull();
+
+    expect((await admin.rpc("unpublish_site", { p_site: A().siteId })).error).toBeNull();
+    expect((await admin.from("sites").select("published_at").eq("id", A().siteId).single()).data!.published_at).toBeNull();
+  });
 
   it("anonymous users get no table access", async () => {
     for (const table of ["sites", "pages", "domains", "form_submissions", "subscriptions", "stripe_events", "abuse_reports", "waitlist_signups", "rate_limits"]) {

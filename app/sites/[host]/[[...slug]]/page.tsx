@@ -1,7 +1,12 @@
+import { Render } from "@puckeditor/core/rsc";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
+import { renderConfig, type BlockProps, type SiteMetadata } from "@/components/blocks/render-config";
 import { publicEnv } from "@/lib/env/public";
-import { BUILD_PLACEHOLDER_HOST, resolveHost, type PublicSite } from "@/lib/sites/public";
+import { getImageUrl } from "@/lib/images/url";
+import { BUILD_PLACEHOLDER_HOST, getPublishedPage, resolveHost, type PublishedPage } from "@/lib/sites/public";
+import { siteUrl } from "@/lib/sites/urls";
+import type { Data } from "@puckeditor/core";
 
 // Every customer page is served from static output, generated on the first
 // request for a new host and kept until its cache tags expire. Rendering the
@@ -22,54 +27,64 @@ export async function generateStaticParams() {
 
 async function load(props: Props) {
   const { host, slug } = await props.params;
-  const path = `/${(slug ?? []).join("/")}`;
+  const path = `/${(slug ?? []).map(decodeURIComponent).join("/")}`;
   const decoded = decodeURIComponent(host);
-  if (decoded === BUILD_PLACEHOLDER_HOST) return { result: { type: "not_found" } as const, path };
+  if (decoded === BUILD_PLACEHOLDER_HOST) return { result: { type: "not_found" } as const, path, page: null };
   const result = await resolveHost(decoded);
-  return { result, path };
+  const page = result.type === "site" ? await getPublishedPage(result.site.id, path) : null;
+  return { result, path, page };
+}
+
+/** The first image on the page, for link previews. */
+function shareImage(page: PublishedPage): string | undefined {
+  for (const block of page.data.content) {
+    const url = getImageUrl(block.props.image ?? block.props.logo);
+    if (url) return url;
+  }
+  return undefined;
 }
 
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const { result, path } = await load(props);
-  if (result.type !== "site") return {};
+  const { result, path, page } = await load(props);
+  if (result.type !== "site" || !page) return { robots: { index: false } };
   const { site } = result;
+  const title = path === "/" ? site.name : `${page.title || site.name} · ${site.name}`;
+  const url = siteUrl(site.canonicalHost, path);
+  const image = shareImage(page);
   return {
-    title: site.name,
-    alternates: { canonical: `https://${site.canonicalHost}${path}` },
-    openGraph: { title: site.name, url: `https://${site.canonicalHost}${path}`, type: "website" },
+    title,
+    description: page.description || undefined,
+    alternates: { canonical: url },
+    openGraph: {
+      title,
+      description: page.description || undefined,
+      url,
+      siteName: site.name,
+      type: "website",
+      images: image ? [{ url: image }] : undefined,
+    },
+    twitter: { card: image ? "summary_large_image" : "summary", title, description: page.description || undefined },
   };
 }
 
 export default async function SitePage(props: Props) {
-  const { result, path } = await load(props);
+  const { result, path, page } = await load(props);
 
-  if (result.type === "redirect") redirect(`https://${result.host}${path}`);
-  if (result.type !== "site") notFound();
-  // Milestone 1 renders the home page only. Pages arrive in Milestone 2.
-  if (path !== "/") notFound();
+  if (result.type === "redirect") redirect(siteUrl(result.host, path));
+  if (result.type !== "site" || !page) notFound();
 
-  return <PlainSite site={result.site} />;
-}
-
-function PlainSite({ site }: { site: PublicSite }) {
-  const { NEXT_PUBLIC_APP_NAME: appName, NEXT_PUBLIC_APP_HOST: appHost } = publicEnv();
+  const metadata: SiteMetadata = { theme: result.site.theme };
+  const { NEXT_PUBLIC_APP_NAME: appName, NEXT_PUBLIC_MARKETING_HOST: marketingHost, NEXT_PUBLIC_APP_HOST: appHost } = publicEnv();
   return (
-    <div
-      className="flex min-h-screen flex-col"
-      style={{ backgroundColor: site.theme.backgroundColor, color: "#111827" }}
-    >
-      <header className="px-6 py-5 text-white" style={{ backgroundColor: site.theme.primaryColor }}>
-        <p className="text-xl font-semibold">{site.name}</p>
-      </header>
-      <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-16">
-        <h1 className="text-4xl font-bold">{site.name}</h1>
-        <p className="mt-4 text-lg">This is a plain placeholder page. Blocks and the editor arrive in Milestone 3.</p>
-      </main>
-      <footer className="px-6 py-6 text-sm">
-        <a className="underline" href={`https://${appHost}`}>
-          Made with {appName}
-        </a>
-      </footer>
-    </div>
+    <>
+      <Render config={renderConfig} data={page.data as unknown as Data<BlockProps>} metadata={metadata} />
+      {result.site.showBadge && (
+        <p className="bg-white py-3 text-center text-xs text-slate-600">
+          <a href={siteUrl(marketingHost ?? appHost)} target="_blank" rel="noopener" className="underline hover:text-slate-900">
+            Made with {appName}
+          </a>
+        </p>
+      )}
+    </>
   );
 }

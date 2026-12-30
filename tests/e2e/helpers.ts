@@ -10,7 +10,7 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)/.test(url)) throw new Error("E2E tests 
 
 export const admin = createClient(url, process.env.SUPABASE_SECRET_KEY!, { auth: { persistSession: false } });
 
-export type TestSite = { userId: string; email: string; password: string; siteId: string; pages: { id: string; path: string }[] };
+export type TestSite = { userId: string; email: string; password: string; siteId: string; subdomain: string; pages: { id: string; path: string }[] };
 
 /** A fresh user with a site made from the Local Service Business template. */
 export async function createTestSite(): Promise<TestSite> {
@@ -19,17 +19,18 @@ export async function createTestSite(): Promise<TestSite> {
   const { data: u, error } = await admin.auth.admin.createUser({ email, password, email_confirm: true });
   if (error) throw error;
   const template = TEMPLATES["local-service"];
+  const subdomain = `e2e-${randomBytes(4).toString("hex")}`;
   const { data: siteId, error: siteError } = await admin.rpc("create_site", {
     p_owner: u.user.id,
     p_name: "Blue Wave Plumbing",
-    p_subdomain: `e2e-${randomBytes(4).toString("hex")}`,
+    p_subdomain: subdomain,
     p_max_sites: 1,
     p_theme: template.theme,
     p_pages: template.pages({ businessName: "Blue Wave Plumbing" }),
   });
   if (siteError) throw siteError;
   const { data: pages } = await admin.from("pages").select("id, path").eq("site_id", siteId).order("sort_order");
-  return { userId: u.user.id, email, password, siteId, pages: pages ?? [] };
+  return { userId: u.user.id, email, password, siteId, subdomain, pages: pages ?? [] };
 }
 
 export async function removeTestSite(site: TestSite) {
@@ -127,4 +128,9 @@ export function imageSize(buf: Buffer): { type: string; width: number; height: n
 
 export async function waitForSaved(page: Page) {
   await expect(page.getByRole("status").filter({ hasText: /^Saved$/ })).toBeVisible({ timeout: 60_000 });
+}
+
+/** The site's public address on the local sites root (*.localhost). */
+export function publicUrl(site: TestSite, path = "/") {
+  return `http://${site.subdomain}.localhost:3000${path}`;
 }

@@ -11,6 +11,7 @@ import type { Theme } from "@/lib/sites/theme";
 import { EditorContext } from "./editor-context";
 import { editorConfig } from "./editor-config";
 import { PageManager } from "./page-manager";
+import { PublishButton } from "./publish-button";
 import { useAutosave, type SaveStatus } from "./use-autosave";
 import "./editor.css";
 
@@ -84,6 +85,7 @@ export function SiteEditor({ site, pages: initialPages, page }: Props) {
           <button type="button" className="cr-btn" onClick={() => void preview()}>
             Preview
           </button>
+          <PublishButton siteId={site.id} className="cr-btn cr-btn-primary" beforePublish={autosave.saveNow} />
           <span className={`cr-status cr-status-${autosave.status}`} role="status" aria-live="polite">
             <span className="cr-dot" aria-hidden="true" />
             {STATUS_TEXT[autosave.status]}

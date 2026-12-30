@@ -37,7 +37,8 @@ export function SiteTheme({ theme, children }: { theme: Theme; children: ReactNo
   const fonts = fontPair(theme.fontPair);
   return (
     <div className={`site-root flex flex-col ${fonts.className}`} style={{ ...themeVars(theme), ...fonts.vars } as CSSProperties}>
-      {children}
+      {/* One main landmark for the page; the Header and Footer blocks still use <header> and <footer>. */}
+      <main className="flex flex-1 flex-col">{children}</main>
     </div>
   );
 }
@@ -53,7 +54,7 @@ export const renderConfig: Config<BlockProps> = {
     Hero: { render: (p) => <Hero {...p} editing={p.puck.isEditing} /> },
     Services: { render: (p) => <Services {...p} /> },
     Gallery: { render: (p) => <Gallery {...p} editing={p.puck.isEditing} /> },
-    Testimonials: { render: (p) => <Testimonials {...p} /> },
+    Testimonials: { render: (p) => <Testimonials {...p} editing={p.puck.isEditing} /> },
     ContactForm: {
       // A draft preview shows the form but never sends it.
       render: (p) => <ContactForm {...p} editing={p.puck.isEditing || isPreview(p.puck.metadata)} formId={p.id} />,

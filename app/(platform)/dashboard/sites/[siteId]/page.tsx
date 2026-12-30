@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { SiteSettings } from "@/components/dashboard/site-settings";
+import { PublishButton, UnpublishButton } from "@/components/editor/publish-button";
+import { siteUrl } from "@/lib/sites/urls";
 import { Icon, ICON, SiteThumbnail, StatusBadge } from "@/components/dashboard/site-ui";
 import { getSiteDetails, siteAddress, sitesRoot } from "@/lib/dashboard/data";
 import { formatDate } from "@/lib/dashboard/format";
@@ -40,18 +42,38 @@ async function SiteSettingsContent({ params }: { params: Promise<{ siteId: strin
           </div>
           <p className="mt-1 flex items-center gap-1.5 text-[#011B52]/65">
             <Icon d={ICON.globe} className="size-4" />
-            {siteAddress(site)}
+            {site.status === "published" ? (
+              <a href={siteUrl(siteAddress(site))} target="_blank" rel="noopener" className="font-semibold underline hover:text-[#d14f00]">
+                {siteAddress(site)}
+              </a>
+            ) : (
+              siteAddress(site)
+            )}
           </p>
           <p className="mt-1 text-sm text-[#011B52]/50">{site.publishedAt ? `Last published ${formatDate(site.publishedAt)}` : "Not published yet"}</p>
         </div>
-        <Link
-          href={`/editor/${site.id}`}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#011B52] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0a2a6e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6301]"
-        >
-          <Icon d={ICON.pencil} className="size-4" />
-          Edit site
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          {site.status !== "suspended" && (
+            <PublishButton
+              siteId={site.id}
+              label={site.status === "published" ? "Publish changes" : "Publish"}
+              className="inline-flex items-center justify-center rounded-xl bg-[#FF6301] px-5 py-3 text-sm font-bold text-[#011B52] transition hover:bg-[#ff7a26] disabled:opacity-60 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#011B52]"
+            />
+          )}
+          <Link
+            href={`/editor/${site.id}`}
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#011B52] px-5 py-3 text-sm font-bold text-white transition hover:bg-[#0a2a6e] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF6301]"
+          >
+            <Icon d={ICON.pencil} className="size-4" />
+            Edit site
+          </Link>
+        </div>
       </header>
+      {site.status === "published" && (
+        <div className="-mt-4 flex justify-end">
+          <UnpublishButton siteId={site.id} className="text-sm font-semibold text-[#011B52]/60 underline hover:text-red-700" />
+        </div>
+      )}
       {site.status === "suspended" && (
         <p role="alert" className="rounded-2xl bg-red-50 px-5 py-4 text-sm text-red-900 ring-1 ring-red-200">
           This site has been suspended and isn&apos;t visible to visitors. Contact support if you think this is a mistake.

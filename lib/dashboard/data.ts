@@ -132,7 +132,7 @@ export async function getSiteDetails(siteId: string) {
   const supabase = await createClient();
   const [site, pages, submissions, plan] = await Promise.all([
     supabase.from("sites").select(SITE_SELECT).eq("id", siteId).maybeSingle(),
-    supabase.from("pages").select("id, path, title").eq("site_id", siteId).order("sort_order"),
+    supabase.from("pages").select("id, path, title").eq("site_id", siteId).is("deleted_at", null).order("sort_order"),
     supabase
       .from("form_submissions")
       .select("id, site_id, page_path, created_at, read_at, data")

@@ -9,8 +9,12 @@ export type TestimonialsProps = {
 /** Template text starts with this, so it's clearly a placeholder and never a made-up review. */
 export const PLACEHOLDER_PREFIX = "Placeholder:";
 
-export function Testimonials(props: TestimonialsProps) {
-  const items = list<TestimonialsProps["items"][number]>(props.items).filter((t) => s(t.quote).trim());
+export function Testimonials(props: TestimonialsProps & { editing: boolean }) {
+  // Sample reviews are only ever shown in the editor, never to visitors.
+  const items = list<TestimonialsProps["items"][number]>(props.items).filter(
+    (t) => s(t.quote).trim() && (props.editing || !s(t.quote).trim().startsWith(PLACEHOLDER_PREFIX)),
+  );
+  if (!props.editing && items.length === 0) return null;
   return (
     <Section tint>
       <SectionHeading heading={s(props.heading)} intro={s(props.intro)} center />

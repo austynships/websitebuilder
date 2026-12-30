@@ -42,6 +42,7 @@ export async function saveDraft(pageId: string, expectedVersion: number, data: u
     .update({ draft_data: parsed.data, draft_version: expectedVersion + 1 })
     .eq("id", pageId)
     .eq("draft_version", expectedVersion)
+    .is("deleted_at", null)
     .select("draft_version");
   if (error) {
     console.error("Draft save failed:", error.code, error.message);
@@ -50,7 +51,7 @@ export async function saveDraft(pageId: string, expectedVersion: number, data: u
   if (rows?.length) return { status: "saved", version: rows[0].draft_version as number };
 
   // Nothing matched: either the page is gone or someone saved first.
-  const { data: page } = await supabase.from("pages").select("id").eq("id", pageId).maybeSingle();
+  const { data: page } = await supabase.from("pages").select("id").eq("id", pageId).is("deleted_at", null).maybeSingle();
   if (!page) return { status: "error", message: "This page no longer exists." };
   return { status: "conflict", message: "This page was changed in another tab or window." };
 }
@@ -66,6 +67,7 @@ async function listPages(siteId: string): Promise<EditorPage[]> {
     .from("pages")
     .select("id, path, title, meta_description, sort_order")
     .eq("site_id", siteId)
+    .is("deleted_at", null)
     .order("sort_order")
     .order("created_at");
   if (error) throw new Error(`Page list failed: ${error.message}`);
@@ -102,7 +104,7 @@ export async function addPage(input: { siteId: string; title: string; path: stri
   if (pages.length >= MAX_PAGES) return { ok: false, message: `A site can have up to ${MAX_PAGES} pages.` };
 
   const supabase = await createClient();
-  const { data: home } = await supabase.from("pages").select("draft_data").eq("site_id", parsed.data.siteId).eq("path", "/").maybeSingle();
+  const { data: home } = await supabase.from("pages").select("draft_data").eq("site_id", parsed.data.siteId).eq("path", "/").is("deleted_at", null).maybeSingle();
   const { data, error } = await supabase
     .from("pages")
     .insert({
@@ -127,7 +129,7 @@ export async function updatePageDetails(input: { pageId: string; title: string; 
   if (!parsed.success) return { ok: false, message: parsed.error.issues[0].message };
 
   const supabase = await createClient();
-  const { data: current } = await supabase.from("pages").select("site_id, path").eq("id", parsed.data.pageId).maybeSingle();
+  const { data: current } = await supabase.from("pages").select("site_id, path").eq("id", parsed.data.pageId).is("deleted_at", null).maybeSingle();
   if (!current) return { ok: false, message: "Page not found." };
   if ((current.path === "/") !== (parsed.data.path === "/")) {
     return { ok: false, message: current.path === "/" ? "The home page's address is always /." : "Only the home page can use /." };
@@ -163,13 +165,14 @@ export async function deletePage(siteId: string, pageId: string): Promise<PagesR
   await requireUser();
   if (!uuid.safeParse(siteId).success || !uuid.safeParse(pageId).success) return { ok: false, message: "Page not found." };
   const supabase = await createClient();
-  const { data: page } = await supabase.from("pages").select("path").eq("id", pageId).eq("site_id", siteId).maybeSingle();
+  const { data: page } = await supabase.from("pages").select("path").eq("id", pageId).eq("site_id", siteId).is("deleted_at", null).maybeSingle();
   if (page?.path === "/") return { ok: false, message: "The home page can't be deleted." };
 
-  // Already gone (say, deleted from another tab) counts as done.
+  // Already gone (say, deleted from another tab) counts as done. A published
+  // page stays on the live site until the next publish (see delete_page()).
   if (page) {
-    const { error } = await supabase.from("pages").delete().eq("id", pageId).eq("site_id", siteId);
-    if (error) return { ok: false, message: pageError(error) };
+    const { error } = await supabase.rpc("delete_page", { p_page: pageId });
+    if (error && error.code !== "P0002") return { ok: false, message: pageError(error) };
   }
   const pages = await listPages(siteId);
   if (pages.length === 0) return { ok: false, message: "Site not found." };

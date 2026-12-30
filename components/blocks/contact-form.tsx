@@ -36,21 +36,22 @@ export function ContactForm(props: ContactFormProps & { editing: boolean; formId
           {details.length > 0 && (
             <dl className="mt-8 space-y-5">
               {details.map((d) => (
-                <div key={d.label} className="flex gap-4">
-                  <span className="flex size-11 shrink-0 items-center justify-center rounded-[var(--site-radius)] bg-[var(--site-tint)] site-accent">
-                    <Icon name={d.icon} className="size-5" />
-                  </span>
-                  <div>
-                    <dt className="site-muted text-sm font-semibold">{d.label}</dt>
-                    <dd className="whitespace-pre-line font-semibold">{d.href ? <a href={d.href}>{d.value}</a> : d.value}</dd>
-                  </div>
+                // dt and dd sit directly in their group, as a description list needs.
+                <div key={d.label} className="relative min-h-11 pl-15">
+                  <dt className="site-muted text-sm font-semibold">
+                    <span aria-hidden="true" className="absolute left-0 top-0 flex size-11 items-center justify-center rounded-[var(--site-radius)] bg-[var(--site-tint)] site-accent">
+                      <Icon name={d.icon} className="size-5" />
+                    </span>
+                    {d.label}
+                  </dt>
+                  <dd className="whitespace-pre-line font-semibold">{d.href ? <a href={d.href}>{d.value}</a> : d.value}</dd>
                 </div>
               ))}
             </dl>
           )}
         </div>
 
-        <form method="post" action="/api/contact" className="site-surface grid gap-5 p-6 shadow-sm sm:grid-cols-2 sm:p-8">
+        <form method="post" action="/api/public/forms" className="site-surface grid gap-5 p-6 shadow-sm sm:grid-cols-2 sm:p-8">
           {/* Hidden from people; bots that fill it in are ignored. */}
           <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
             <label htmlFor={`${id}-hp`}>Leave this empty</label>

@@ -15,7 +15,7 @@ export async function getEditorData(siteId: string, pageId: string | undefined) 
   const supabase = await createClient();
   const [site, pages] = await Promise.all([
     supabase.from("sites").select("id, name, draft_theme").eq("id", siteId).maybeSingle(),
-    supabase.from("pages").select("id, path, title, meta_description, sort_order").eq("site_id", siteId).order("sort_order").order("created_at"),
+    supabase.from("pages").select("id, path, title, meta_description, sort_order").eq("site_id", siteId).is("deleted_at", null).order("sort_order").order("created_at"),
   ]);
   if (site.error || pages.error) throw new Error(`Editor load failed: ${(site.error ?? pages.error)?.message}`);
   if (!site.data || !pages.data?.length) return null;
@@ -39,7 +39,7 @@ export async function getPreviewData(siteId: string, path: string) {
   const supabase = await createClient();
   const [site, pages] = await Promise.all([
     supabase.from("sites").select("id, name, draft_theme").eq("id", siteId).maybeSingle(),
-    supabase.from("pages").select("id, path, title, draft_data").eq("site_id", siteId).order("sort_order").order("created_at"),
+    supabase.from("pages").select("id, path, title, draft_data").eq("site_id", siteId).is("deleted_at", null).order("sort_order").order("created_at"),
   ]);
   if (site.error || pages.error) throw new Error(`Preview load failed: ${(site.error ?? pages.error)?.message}`);
   if (!site.data || !pages.data?.length) return null;
