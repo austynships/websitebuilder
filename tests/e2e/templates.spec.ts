@@ -102,18 +102,23 @@ test("a Real Estate site gets its own copies of the template photos", async ({ p
   await expect.poll(() => hero.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
 });
 
-test("Real Estate preview, desktop and mobile", async ({ page }) => {
-  await logIn(page, user);
-  await page.goto("/preview/template/real-estate");
-  await page.evaluate(async () => {
-    for (let y = 0; y < document.body.scrollHeight; y += 600) {
-      window.scrollTo(0, y);
-      await new Promise((r) => setTimeout(r, 120));
-    }
-    window.scrollTo(0, 0);
+for (const id of ["real-estate", "hair-salon"]) {
+  test(`${id} preview, desktop and mobile`, async ({ page }) => {
+    await logIn(page, user);
+    await page.goto(`/preview/template/${id}`);
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.body.scrollHeight; y += 600) {
+        window.scrollTo(0, y);
+        await new Promise((r) => setTimeout(r, 120));
+      }
+      window.scrollTo(0, 0);
+    });
+    await page.waitForLoadState("networkidle");
+    // Every photo on the page loaded.
+    const broken = await page.locator("main img").evaluateAll((imgs) => imgs.filter((i) => !(i as HTMLImageElement).naturalWidth).length);
+    expect(broken).toBe(0);
+    await page.screenshot({ path: `test-results/${id}-desktop.png`, fullPage: true });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.screenshot({ path: `test-results/${id}-mobile.png`, fullPage: false });
   });
-  await page.waitForLoadState("networkidle");
-  await page.screenshot({ path: "test-results/real-estate-desktop.png", fullPage: true });
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.screenshot({ path: "test-results/real-estate-mobile.png", fullPage: false });
-});
+}

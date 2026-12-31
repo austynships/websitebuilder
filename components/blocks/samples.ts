@@ -12,8 +12,19 @@ export const SAMPLE_LISTING_ADDRESSES = new Set([
   "41 Summit Avenue, Downtown",
 ]);
 
-/** Agent names used by templates. */
-export const SAMPLE_AGENT_NAMES = new Set(["Taylor Brooks"]);
+/** Names of the sample people in template profiles. */
+export const SAMPLE_AGENT_NAMES = new Set(["Taylor Brooks", "Jamie Rivera"]);
 
 /** Stats used by templates, as "value|label". */
-export const SAMPLE_STATS = new Set(["250+|Homes sold", "$180M|In sales", "18 days|Average time to sell", "4.9★|Client rating"]);
+export const SAMPLE_STATS = new Set([
+  // Real Estate Agent
+  "250+|Homes sold",
+  "$180M|In sales",
+  "18 days|Average time to sell",
+  "4.9★|Client rating",
+  // Hair & Beauty Salon
+  "12 years|Behind the chair",
+  "9,000+|Happy clients",
+  "5★|Google rating",
+  "100%|Cruelty-free products",
+]);
