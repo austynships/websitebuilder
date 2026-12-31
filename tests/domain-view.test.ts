@@ -8,6 +8,7 @@ const view = (over: Partial<DomainView>): DomainView => ({
   records: [],
   lastError: null,
   lastCheckedAt: null,
+  disableAfter: null,
   ...over,
 });
 

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { checkDomainsAction, connectDomainAction, removeDomainAction, type DomainActionResult } from "@/lib/domains/actions";
 import { nextCheckDelay, pendingRecords, type DomainView } from "@/lib/domains/view";
@@ -194,6 +195,9 @@ export function DomainPanel({ siteId, subdomainHost, initialDomains, canUseCusto
         <div className="mt-6 rounded-2xl bg-[#FF6301]/8 p-5 ring-1 ring-[#FF6301]/25">
           <p className="font-semibold">Custom domains are included with Pro</p>
           <p className="mt-1 text-sm text-[#011B52]/70">Upgrade to Pro to use a domain like yourbusiness.com. Your free address keeps working either way.</p>
+          <Link href="/dashboard/account#billing" className={`${primaryBtn} mt-4`}>
+            See Pro
+          </Link>
         </div>
       );
     }
@@ -232,6 +236,8 @@ export function DomainPanel({ siteId, subdomainHost, initialDomains, canUseCusto
   }
 
   const allActive = !waiting && primary.status === "active";
+  const disabled = primary.status === "disabled";
+  const graceEnds = primary.disableAfter ? new Date(primary.disableAfter) : null;
 
   return (
     <div className="mt-6 space-y-6">
@@ -247,7 +253,22 @@ export function DomainPanel({ siteId, subdomainHost, initialDomains, canUseCusto
         ))}
       </ul>
 
-      {allActive ? (
+      {graceEnds && !disabled && (
+        <p role="status" className="rounded-2xl bg-amber-50 px-5 py-4 text-sm text-amber-950 ring-1 ring-amber-200">
+          Your Pro plan has ended. This domain keeps working until{" "}
+          <strong>{graceEnds.toLocaleDateString(undefined, { month: "long", day: "numeric" })}</strong>, then visitors go to {subdomainHost}.{" "}
+          <Link href="/dashboard/account#billing" className="font-semibold underline">
+            Upgrade to keep it
+          </Link>
+          .
+        </p>
+      )}
+
+      {disabled ? (
+        <p className="rounded-2xl bg-[#f4f6fb] px-5 py-4 text-sm text-[#011B52]/80">
+          {primary.lastError ?? "This domain is disconnected."} Your site is still live at <strong>{subdomainHost}</strong>.
+        </p>
+      ) : allActive ? (
         <p className="rounded-2xl bg-emerald-50 px-5 py-4 text-sm text-emerald-900 ring-1 ring-emerald-200">
           All set. Your site is live at{" "}
           <a href={`https://${primary.hostname}`} target="_blank" rel="noopener" className="font-semibold underline">

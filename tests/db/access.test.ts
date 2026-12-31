@@ -40,13 +40,19 @@ describe.skipIf(!isLocal)("access rules (two users, local database)", () => {
     });
     if (siteError) throw siteError;
     const { data: pages } = await admin.from("pages").select("id, path").eq("site_id", siteId);
-    await admin.from("domains").insert({ site_id: siteId, hostname: `access-${label}-${run}.example.com`, role: "primary", status: "pending_dns" });
     const { data: sub } = await admin
       .from("form_submissions")
       .insert({ site_id: siteId, page_path: "/", data: { name: "Visitor", message: `for ${label}` } })
       .select("id")
       .single();
     await admin.from("subscriptions").insert({ user_id: id, plan: plan ?? "free", status: plan ? "active" : "inactive" });
+    // Domains need a Pro owner (database rule since Milestone 6).
+    if (plan === "pro") {
+      const { error: domainError } = await admin
+        .from("domains")
+        .insert({ site_id: siteId, hostname: `access-${label}-${run}.example.com`, role: "primary", status: "pending_dns" });
+      if (domainError) throw domainError;
+    }
 
     const client = createClient(url, publishable, opts);
     const { error: signInError } = await client.auth.signInWithPassword({ email, password });
@@ -62,7 +68,8 @@ describe.skipIf(!isLocal)("access rules (two users, local database)", () => {
   }
 
   beforeAll(async () => {
-    users.push(await makeUser("a"), await makeUser("b"));
+    // A and B are Pro so they can own domains; C stays on Free.
+    users.push(await makeUser("a", "pro"), await makeUser("b", "pro"), await makeUser("c"));
   }, 30_000);
 
   afterAll(async () => {
@@ -71,6 +78,7 @@ describe.skipIf(!isLocal)("access rules (two users, local database)", () => {
 
   const A = () => users[0];
   const B = () => users[1];
+  const C = () => users[2];
 
   // --- User A can't read user B's data ------------------------------------
 
@@ -118,12 +126,12 @@ describe.skipIf(!isLocal)("access rules (two users, local database)", () => {
   // --- Users can't change their own plan, site status or domain status ----
 
   it("can't change their own plan or subscription", async () => {
-    const c = A().client;
-    const { error } = await c.from("subscriptions").update({ plan: "pro", status: "active" }).eq("user_id", A().id);
+    const c = C().client;
+    const { error } = await c.from("subscriptions").update({ plan: "pro", status: "active" }).eq("user_id", C().id);
     expect(error?.code).toBe("42501");
-    expect((await c.from("subscriptions").insert({ user_id: A().id, plan: "pro" })).error).not.toBeNull();
-    expect((await c.from("subscriptions").delete().eq("user_id", A().id)).error?.code).toBe("42501");
-    const { data } = await admin.from("subscriptions").select("plan, status").eq("user_id", A().id).single();
+    expect((await c.from("subscriptions").insert({ user_id: C().id, plan: "pro" })).error).not.toBeNull();
+    expect((await c.from("subscriptions").delete().eq("user_id", C().id)).error?.code).toBe("42501");
+    const { data } = await admin.from("subscriptions").select("plan, status").eq("user_id", C().id).single();
     expect(data).toEqual({ plan: "free", status: "inactive" });
   });
 

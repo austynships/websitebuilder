@@ -21,7 +21,7 @@ export type DomainActionResult = { ok: true; domains: DomainView[]; message?: st
 const OOPS = "Something went wrong on our end. Please try again.";
 const PROVIDER_DOWN = "We couldn't reach our hosting provider. Please try again in a minute.";
 const uuid = z.uuid();
-const COLUMNS = "id, site_id, hostname, role, status, dns_records, last_checked_at, last_error";
+const COLUMNS = "id, site_id, hostname, role, status, dns_records, last_checked_at, last_error, disable_after";
 
 async function ownedSite(siteId: string) {
   const user = await requireUser();

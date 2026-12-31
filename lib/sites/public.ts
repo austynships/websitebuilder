@@ -2,6 +2,7 @@ import "server-only";
 import { cacheLife, cacheTag } from "next/cache";
 import { publicEnv } from "@/lib/env/public";
 import { classifyHost } from "@/lib/hosts";
+import { hasProAccess } from "@/lib/plans";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { parseTheme, type Theme } from "./theme";
 
@@ -96,14 +97,14 @@ export async function resolveHost(host: string): Promise<HostResolution> {
     .maybeSingle<{ hostname: string }>();
   if (error) throw new Error(`Primary domain lookup failed: ${error.message}`);
 
-  // Plan changes (Milestone 6) must expire this site's tag.
+  // The Stripe webhook expires this site's tag when the plan changes.
   const { data: sub, error: subError } = await db
     .from("subscriptions")
     .select("plan, status")
     .eq("user_id", site.owner_id)
     .maybeSingle<{ plan: string; status: string }>();
   if (subError) throw new Error(`Plan lookup failed: ${subError.message}`);
-  const isPro = sub?.plan === "pro" && (sub.status === "active" || sub.status === "trialing");
+  const isPro = hasProAccess(sub?.plan, sub?.status);
 
   const subdomainHost = `${site.subdomain}.${sitesRoot}`;
   const canonicalHost = primary?.hostname ?? subdomainHost;

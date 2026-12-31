@@ -18,11 +18,25 @@ export type DomainRow = {
   dns_records: provider.DnsRecord[];
   last_checked_at: string | null;
   last_error: string | null;
+  disable_after: string | null;
 };
 
 export class DomainInputError extends Error {}
 
-const COLUMNS = "id, site_id, hostname, role, status, dns_records, last_checked_at, last_error";
+const COLUMNS = "id, site_id, hostname, role, status, dns_records, last_checked_at, last_error, disable_after";
+
+/** Shown on the Domain tab once the grace period after Pro ends is over. */
+export const DISABLED_MESSAGE = "Your Pro plan ended, so this domain was disconnected. Upgrade to Pro, then disconnect it here and connect it again.";
+
+async function ownerHasPro(siteId: string): Promise<boolean> {
+  const db = supabaseAdmin();
+  const { data: site, error } = await db.from("sites").select("owner_id").eq("id", siteId).maybeSingle<{ owner_id: string }>();
+  if (error) throw new Error(`Site lookup failed: ${error.message}`);
+  if (!site) return false;
+  const { data, error: rpcError } = await db.rpc("has_pro_access", { p_user: site.owner_id });
+  if (rpcError) throw new Error(`Plan check failed: ${rpcError.message}`);
+  return data === true;
+}
 
 function hostConfig() {
   const env = publicEnv();
@@ -61,6 +75,9 @@ export async function connectDomain(siteId: string, input: string): Promise<Doma
   const { data: site, error: siteError } = await db.from("sites").select("id").eq("id", siteId).maybeSingle();
   if (siteError) throw new Error(`Site lookup failed: ${siteError.message}`);
   if (!site) throw new DomainInputError("Site not found.");
+  // Checked here, before anything reaches Vercel, whoever calls this. The
+  // database refuses domain rows for non-Pro owners as well.
+  if (!(await ownerHasPro(siteId))) throw new DomainInputError("Custom domains are included with Pro.");
 
   const { data: existingPrimary, error: primaryError } = await db
     .from("domains")
@@ -104,6 +121,7 @@ export async function connectDomain(siteId: string, input: string): Promise<Doma
     const { error: insertError } = await db.from("domains").insert(rows);
     if (insertError) {
       if (insertError.code === "23505") throw new DomainInputError("That domain is already connected to a site.");
+      if (insertError.code === "42501") throw new DomainInputError("Custom domains are included with Pro.");
       throw new Error(`Saving the domain failed: ${insertError.message}`);
     }
   } catch (err) {
@@ -212,4 +230,18 @@ export async function disconnectDomain(hostname: string): Promise<string[]> {
     removed.push(target.hostname);
   }
   return removed;
+}
+
+/**
+ * Ends a domain's grace period after Pro ended: detaches it from Vercel and
+ * marks it disabled. The record stays so the owner sees what happened. Throws
+ * if Vercel can't be reached; the daily job tries again next time.
+ */
+export async function disableDomain(hostname: string): Promise<void> {
+  await provider.remove(hostname);
+  const { error } = await supabaseAdmin()
+    .from("domains")
+    .update({ status: "disabled", disable_after: null, last_error: DISABLED_MESSAGE, last_checked_at: new Date().toISOString() })
+    .eq("hostname", hostname);
+  if (error) throw new Error(`Disabling ${hostname} failed: ${error.message}`);
 }

@@ -1,7 +1,7 @@
 import "server-only";
 import { requireUser, type CurrentUser } from "@/lib/auth/session";
 import { toDomainView, type DomainStatus, type DomainView } from "@/lib/domains/view";
-import { PLANS, type PlanId } from "@/lib/plans";
+import { PLANS, planOf, type PlanId } from "@/lib/plans";
 import { parseTheme, type Theme } from "@/lib/sites/theme";
 import { createClient } from "@/lib/supabase/server";
 
@@ -46,10 +46,10 @@ type SiteRow = {
   status: "active" | "suspended";
   published_at: string | null;
   draft_theme: unknown;
-  domains: { hostname: string; role: string; status: DomainStatus; dns_records: unknown; last_error: string | null; last_checked_at: string | null }[] | null;
+  domains: { hostname: string; role: string; status: DomainStatus; dns_records: unknown; last_error: string | null; last_checked_at: string | null; disable_after: string | null }[] | null;
 };
 
-const SITE_SELECT = "id, name, subdomain, status, published_at, draft_theme, domains(hostname, role, status, dns_records, last_error, last_checked_at)";
+const SITE_SELECT = "id, name, subdomain, status, published_at, draft_theme, domains(hostname, role, status, dns_records, last_error, last_checked_at, disable_after)";
 
 function toSite(row: SiteRow): DashboardSite {
   const primary = row.domains?.find((d) => d.role === "primary") ?? null;
@@ -99,8 +99,8 @@ export async function getPlan(user: CurrentUser): Promise<PlanId> {
   const supabase = await createClient();
   const { data, error } = await supabase.from("subscriptions").select("plan, status").eq("user_id", user.id).maybeSingle();
   if (error) throw new Error(`Plan lookup failed: ${error.message}`);
-  // Webhooks keep this row current (Milestone 6); anything but an active Pro is Free.
-  return data?.plan === "pro" && (data.status === "active" || data.status === "trialing") ? "pro" : "free";
+  // Stripe webhooks keep this row current; anything without Pro access is Free.
+  return planOf(data);
 }
 
 export async function getOverview() {
@@ -126,6 +126,38 @@ export async function getOverview() {
     sites: ((sites.data ?? []) as SiteRow[]).map(toSite),
     unreadBySite: (unread.data ?? []).reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.site_id]: (acc[r.site_id] ?? 0) + 1 }), {}),
     recent: (recent.data ?? []).map(toSubmission),
+  };
+}
+
+export type BillingInfo = {
+  plan: PlanId;
+  /** Stripe status, or "inactive" when there has never been a subscription. */
+  status: string;
+  renewsOn: string | null;
+  cancelsOn: string | null;
+  hasCustomer: boolean;
+  /** Earliest date a custom domain is disconnected because Pro ended. */
+  domainsEnd: string | null;
+};
+
+/** The signed-in user's billing state, as the webhooks last recorded it. */
+export async function getBilling(): Promise<BillingInfo> {
+  const user = await requireUser();
+  const supabase = await createClient();
+  const [sub, domains] = await Promise.all([
+    supabase.from("subscriptions").select("plan, status, current_period_end, cancel_at, stripe_customer_id").eq("user_id", user.id).maybeSingle(),
+    supabase.from("domains").select("disable_after").not("disable_after", "is", null).order("disable_after").limit(1),
+  ]);
+  if (sub.error) throw new Error(`Billing lookup failed: ${sub.error.message}`);
+  if (domains.error) throw new Error(`Billing lookup failed: ${domains.error.message}`);
+  const row = sub.data as { plan: string; status: string; current_period_end: string | null; cancel_at: string | null; stripe_customer_id: string | null } | null;
+  return {
+    plan: planOf(row),
+    status: row?.status ?? "inactive",
+    renewsOn: row?.current_period_end ?? null,
+    cancelsOn: row?.cancel_at ?? null,
+    hasCustomer: !!row?.stripe_customer_id,
+    domainsEnd: (domains.data?.[0] as { disable_after: string } | undefined)?.disable_after ?? null,
   };
 }
 

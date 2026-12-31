@@ -1,24 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { BillingCard } from "@/components/dashboard/billing-card";
 import { DeleteAccount } from "@/components/dashboard/delete-account";
-import { getOverview } from "@/lib/dashboard/data";
+import { proPriceLabel } from "@/lib/billing/price";
+import { getBilling, getOverview } from "@/lib/dashboard/data";
 
 export const metadata: Metadata = { title: "Account" };
 
-export default function AccountPage() {
+export default function AccountPage({ searchParams }: PageProps<"/dashboard/account">) {
   return (
     <div className="space-y-8">
       <h1 className="crd-display text-3xl font-extrabold">Account</h1>
       <Suspense fallback={<div className="h-64 animate-pulse rounded-3xl bg-white" aria-busy="true" aria-label="Loading account" />}>
-        <AccountContent />
+        <AccountContent searchParams={searchParams} />
       </Suspense>
     </div>
   );
 }
 
-async function AccountContent() {
-  const { user, limits, sites } = await getOverview();
+async function AccountContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const [{ user, limits, sites }, billing, price, params] = await Promise.all([getOverview(), getBilling(), proPriceLabel(), searchParams]);
+  const checkout = params.checkout === "success" || params.checkout === "canceled" ? params.checkout : null;
   return (
     <>
       <section className="rounded-3xl border border-[#011B52]/8 bg-white p-6 shadow-sm sm:p-8">
@@ -43,6 +46,7 @@ async function AccountContent() {
           </div>
         </dl>
       </section>
+      <BillingCard billing={billing} price={price} checkout={checkout} siteCount={sites.length} />
       <DeleteAccount email={user.email} />
     </>
   );

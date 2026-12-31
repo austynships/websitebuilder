@@ -10,6 +10,8 @@ export type DomainView = {
   records: DnsRecordView[];
   lastError: string | null;
   lastCheckedAt: string | null;
+  /** Set while Pro has ended: the domain is disconnected after this time. */
+  disableAfter: string | null;
 };
 
 export function toRecords(value: unknown): DnsRecordView[] {
@@ -32,6 +34,7 @@ export function toDomainView(row: {
   dns_records: unknown;
   last_error: string | null;
   last_checked_at?: string | null;
+  disable_after?: string | null;
 }): DomainView {
   return {
     hostname: row.hostname,
@@ -40,6 +43,7 @@ export function toDomainView(row: {
     records: toRecords(row.dns_records),
     lastError: row.last_error,
     lastCheckedAt: row.last_checked_at ?? null,
+    disableAfter: row.disable_after ?? null,
   };
 }
 
