@@ -34,6 +34,7 @@ export const BLOCK_DEFAULTS: BlockProps = {
     highlights: [{ text: "Licensed & insured" }, { text: "Same-week appointments" }, { text: "Satisfaction guaranteed" }],
     image: "",
     imageAlt: "",
+    layout: "split",
   },
   Services: {
     heading: "What we do",
@@ -81,6 +82,38 @@ export const BLOCK_DEFAULTS: BlockProps = {
     intro: "We cover the whole region. Not sure if we come to you? Just ask.",
     areas: [{ name: "Downtown" }, { name: "Northside" }, { name: "Riverside" }, { name: "West End" }, { name: "Oak Park" }, { name: "Lakeview" }],
     location: null,
+  },
+  Listings: {
+    heading: "Featured listings",
+    intro: "A selection of homes available now.",
+    items: [
+      { image: "", alt: "", status: "For sale", price: "$000,000", address: "Property address", beds: "3", baths: "2", size: "1,800 sq ft", href: "" },
+      { image: "", alt: "", status: "For sale", price: "$000,000", address: "Property address", beds: "4", baths: "3", size: "2,400 sq ft", href: "" },
+      { image: "", alt: "", status: "Sold", price: "$000,000", address: "Property address", beds: "2", baths: "1", size: "1,100 sq ft", href: "" },
+    ],
+    ctaLabel: "",
+    ctaHref: "/contact",
+  },
+  Stats: {
+    heading: "",
+    items: [
+      { value: "10+", label: "Years in business" },
+      { value: "500+", label: "Happy customers" },
+      { value: "5★", label: "Average rating" },
+    ],
+  },
+  AgentProfile: {
+    image: "",
+    imageAlt: "",
+    eyebrow: "Meet your agent",
+    name: "Your name",
+    role: "Your job title",
+    bio: "Introduce yourself: how long you've been doing this, what you specialise in, and why clients choose you.",
+    credentials: [{ text: "Licensed & insured" }, { text: "Local expert" }],
+    phone: "(555) 010-0199",
+    email: "hello@example.com",
+    ctaLabel: "Get in touch",
+    ctaHref: "/contact",
   },
   Footer: {
     businessName: "Your Business",

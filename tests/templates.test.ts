@@ -1,8 +1,10 @@
+import { existsSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AA_NORMAL, contrastRatio } from "@/lib/dashboard/contrast";
 import { MAX_DRAFT_BYTES, draftSchema, metaSchema, pageTitleSchema, pathSchema } from "@/lib/editor/schema";
 import { checkForPublish } from "@/lib/editor/publish-schema";
 import { themeInputSchema, themeVars } from "@/lib/sites/theme";
+import { replaceTemplateImages, templateImagesIn } from "@/lib/templates/images";
 import { CATEGORIES, DEFAULT_TEMPLATE_ID, TEMPLATES, TEMPLATE_LIST, templateSummaries } from "@/templates";
 
 // Every template in the library must be ready to publish as it comes.
@@ -18,6 +20,14 @@ function internalLinks(value: unknown, out: string[] = []): string[] {
 }
 
 describe("template library", () => {
+  it("asks for the Real Estate sample listings, agent and numbers to be replaced", () => {
+    const pages = TEMPLATES["real-estate"].pages({ businessName: "Keystone Homes" });
+    const { errors } = checkForPublish(SITE, pages.map((p, i) => ({ id: `p${i}`, path: p.path, title: p.title, data: p.draft_data })));
+    expect(errors.some((e) => /Property listings: Replace the sample properties/.test(e))).toBe(true);
+    expect(errors.some((e) => /Agent \/ team profile: Replace the sample agent/.test(e))).toBe(true);
+    expect(errors.some((e) => /Stats band: Replace the sample numbers/.test(e))).toBe(true);
+  });
+
   it("has unique ids, a default, and covers every category", () => {
     expect(new Set(TEMPLATE_LIST.map((t) => t.id)).size).toBe(TEMPLATE_LIST.length);
     expect(TEMPLATES[DEFAULT_TEMPLATE_ID]).toBeDefined();
@@ -59,10 +69,24 @@ describe("template library", () => {
         }
       });
 
-      it("passes the publish checks, with only the sample-review warning", () => {
-        const check = checkForPublish(SITE, pages.map((p, i) => ({ id: `p${i}`, path: p.path, title: p.title, data: p.draft_data })));
-        expect(check.errors).toEqual([]);
+      it("passes the publish checks once its photos are copied, except for sample content to replace", () => {
+        // As site creation does: each template photo becomes one of the site's own images.
+        const refs = [...templateImagesIn(pages)];
+        const map = new Map(refs.map((r, i) => [r, `${SITE}/00000000-0000-4000-8000-${String(i).padStart(12, "0")}.webp`]));
+        const copied = pages.map((p, i) => ({ id: `p${i}`, path: p.path, title: p.title, data: replaceTemplateImages(p.draft_data, map) }));
+        const check = checkForPublish(SITE, copied);
+        for (const e of check.errors) expect(e).toMatch(/Replace the sample/);
         for (const w of check.warnings) expect(w).toMatch(/sample reviews are hidden/);
+      });
+
+      it("never publishes bundled photos that weren't copied", () => {
+        if (templateImagesIn(pages).size === 0) return;
+        const check = checkForPublish(SITE, pages.map((p, i) => ({ id: `p${i}`, path: p.path, title: p.title, data: p.draft_data })));
+        expect(check.errors.some((e) => /isn't one of this site's uploaded images/.test(e))).toBe(true);
+      });
+
+      it("only uses photos that ship with the app", () => {
+        for (const ref of templateImagesIn(pages)) expect(existsSync(`public/template-assets/${ref.slice("template:".length)}`), ref).toBe(true);
       });
 
       it("only links to its own pages", () => {

@@ -74,3 +74,46 @@ test("unknown templates and pages show the not-found page", async ({ page }) => 
     await expect(page.getByText("This page could not be found."), path).toBeVisible();
   }
 });
+
+test("a Real Estate site gets its own copies of the template photos", async ({ page }) => {
+  await admin.from("sites").delete().eq("owner_id", user.userId);
+  await logIn(page, user);
+  await page.goto("/dashboard?template=real-estate");
+  const dialog = page.getByRole("dialog");
+  const subdomain = `e2e-re-${Date.now().toString(36)}`;
+  await dialog.getByLabel("Business name").fill("Keystone Homes");
+  await dialog.getByLabel("Free address").fill(subdomain);
+  await expect(dialog.getByText(`${subdomain}.`)).toBeVisible();
+  await dialog.getByRole("button", { name: "Create site" }).click();
+  await page.waitForURL(/\/dashboard\/sites\//);
+
+  const { data: site } = await admin.from("sites").select("id").eq("subdomain", subdomain).single();
+  const { data: files } = await admin.storage.from("site-images").list(site!.id);
+  expect(files?.length).toBe(12);
+  const { data: pages } = await admin.from("pages").select("draft_data").eq("site_id", site!.id);
+  const json = JSON.stringify(pages);
+  expect(json).not.toContain("template:");
+  expect(json).toContain(`${site!.id}/`);
+
+  // The owner's preview shows the copied photos.
+  await page.goto(`/preview/${site!.id}`);
+  const hero = page.locator("main img").first();
+  await expect(hero).toHaveAttribute("src", new RegExp(`/site-images/${site!.id}/`));
+  await expect.poll(() => hero.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+});
+
+test("Real Estate preview, desktop and mobile", async ({ page }) => {
+  await logIn(page, user);
+  await page.goto("/preview/template/real-estate");
+  await page.evaluate(async () => {
+    for (let y = 0; y < document.body.scrollHeight; y += 600) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 120));
+    }
+    window.scrollTo(0, 0);
+  });
+  await page.waitForLoadState("networkidle");
+  await page.screenshot({ path: "test-results/real-estate-desktop.png", fullPage: true });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: "test-results/real-estate-mobile.png", fullPage: false });
+});

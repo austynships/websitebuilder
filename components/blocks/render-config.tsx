@@ -2,13 +2,16 @@ import type { Config } from "@puckeditor/core";
 import type { CSSProperties, ReactNode } from "react";
 import { fontPair } from "@/lib/sites/fonts";
 import { DEFAULT_THEME, parseTheme, themeVars, type Theme } from "@/lib/sites/theme";
+import { AgentProfile, type AgentProfileProps } from "./agent-profile";
 import { ContactForm, type ContactFormProps } from "./contact-form";
 import { Footer, type FooterProps } from "./footer";
 import { Gallery, type GalleryProps } from "./gallery";
 import { Header, type HeaderProps } from "./header";
 import { Hero, type HeroProps } from "./hero";
+import { Listings, type ListingsProps } from "./listings";
 import { ServiceArea, type ServiceAreaProps } from "./service-area";
 import { Services, type ServicesProps } from "./services";
+import { Stats, type StatsProps } from "./stats";
 import { Testimonials, type TestimonialsProps } from "./testimonials";
 import "./site.css";
 
@@ -23,6 +26,9 @@ export type BlockProps = {
   Testimonials: TestimonialsProps;
   ContactForm: ContactFormProps;
   ServiceArea: ServiceAreaProps;
+  Listings: ListingsProps;
+  Stats: StatsProps;
+  AgentProfile: AgentProfileProps;
   Footer: FooterProps;
 };
 export { BLOCK_NAMES, type BlockName } from "./names";
@@ -60,6 +66,9 @@ export const renderConfig: Config<BlockProps> = {
       render: (p) => <ContactForm {...p} editing={p.puck.isEditing || isPreview(p.puck.metadata)} formId={p.id} />,
     },
     ServiceArea: { render: (p) => <ServiceArea {...p} editing={p.puck.isEditing} /> },
+    Listings: { render: (p) => <Listings {...p} editing={p.puck.isEditing} /> },
+    Stats: { render: (p) => <Stats {...p} editing={p.puck.isEditing} /> },
+    AgentProfile: { render: (p) => <AgentProfile {...p} editing={p.puck.isEditing} /> },
     Footer: { render: (p) => <Footer {...p} /> },
   },
 };

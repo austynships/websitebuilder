@@ -45,6 +45,7 @@
 .site-btn:hover { filter: brightness(1.06); transform: translateY(-1px); }
 .site-btn-primary { background: var(--site-primary); color: var(--site-on-primary); }
 .site-btn-outline { border: 2px solid currentColor; color: inherit; }
+.site-btn-light { background: #ffffff; color: #0f172a; }
 .site-input {
   width: 100%;
   border: 1px solid var(--site-border);

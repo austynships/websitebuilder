@@ -13,7 +13,8 @@ import { hostTag, siteTag } from "@/lib/sites/public";
 import { themeInputSchema } from "@/lib/sites/theme";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { DEFAULT_TEMPLATE_ID, TEMPLATES } from "@/templates";
+import { copyTemplateImages, replaceTemplateImages, templateImagesIn } from "@/lib/templates/materialize";
+import { DEFAULT_TEMPLATE_ID, TEMPLATES, type TemplatePage } from "@/templates";
 import { getPlan, sitesRoot } from "./data";
 
 export type ActionResult = { ok: true; message?: string } | { ok: false; message: string };
@@ -44,6 +45,28 @@ export async function checkSubdomain(value: string): Promise<Availability> {
   return data ? "taken" : "available";
 }
 
+/**
+ * Gives a new site its own copies of the template's photos. A photo that fails
+ * to copy is left empty, so the owner sees a placeholder to fill in.
+ */
+async function copyTemplatePhotos(siteId: string, pages: TemplatePage[]) {
+  const refs = templateImagesIn(pages);
+  if (refs.size === 0) return;
+  const map = await copyTemplateImages(siteId, refs);
+  const results = await Promise.all(
+    pages
+      .filter((p) => templateImagesIn(p.draft_data).size > 0)
+      .map((p) =>
+        supabaseAdmin()
+          .from("pages")
+          .update({ draft_data: replaceTemplateImages(p.draft_data, map) })
+          .eq("site_id", siteId)
+          .eq("path", p.path),
+      ),
+  );
+  for (const { error } of results) if (error) console.error("Template photos weren't saved to a page:", error.message);
+}
+
 export type CreateSiteState = { status: "idle" | "error"; message: string; field?: "name" | "subdomain" };
 
 export async function createSite(_prev: CreateSiteState, form: FormData): Promise<CreateSiteState> {
@@ -67,13 +90,14 @@ export async function createSite(_prev: CreateSiteState, form: FormData): Promis
   if (!allowed) return { status: "error", message: "Too many attempts. Please wait a few minutes and try again." };
 
   const plan = await getPlan(user);
+  const pages = template.pages({ businessName: name.data });
   const { data, error } = await supabaseAdmin().rpc("create_site", {
     p_owner: user.id,
     p_name: name.data,
     p_subdomain: subdomain,
     p_max_sites: PLANS[plan].maxSites,
     p_theme: template.theme,
-    p_pages: template.pages({ businessName: name.data }),
+    p_pages: pages,
   });
   if (error) {
     if (error.message.includes("site_limit_reached")) {
@@ -84,6 +108,7 @@ export async function createSite(_prev: CreateSiteState, form: FormData): Promis
     console.error("Create site failed:", error.code, error.message);
     return { status: "error", message: OOPS };
   }
+  await copyTemplatePhotos(data as string, pages);
   redirect(`/dashboard/sites/${data as string}`);
 }
 

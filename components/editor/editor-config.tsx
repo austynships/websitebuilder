@@ -63,6 +63,14 @@ const fields: { [K in keyof BlockProps]: Fields<BlockProps[K]> } = {
     },
     image: image("Image"),
     imageAlt: text("Image description (for screen readers)", "e.g. Technician fixing a kitchen sink"),
+    layout: {
+      type: "radio",
+      label: "Layout",
+      options: [
+        { label: "Photo beside text", value: "split" },
+        { label: "Full-width photo", value: "photo" },
+      ],
+    },
   },
   Services: {
     heading: text("Heading"),
@@ -150,6 +158,61 @@ const fields: { [K in keyof BlockProps]: Fields<BlockProps[K]> } = {
       ),
     },
   },
+  Listings: {
+    heading: text("Heading"),
+    intro: area("Intro"),
+    items: {
+      type: "array",
+      label: "Properties",
+      max: 12,
+      arrayFields: {
+        image: image("Photo"),
+        alt: text("Photo description (for screen readers)"),
+        status: text("Label", "e.g. For sale, Sold, For rent"),
+        price: text("Price", "e.g. $425,000"),
+        address: text("Address"),
+        beds: text("Bedrooms"),
+        baths: text("Bathrooms"),
+        size: text("Size", "e.g. 1,850 sq ft"),
+        href: link("Details link (optional)"),
+      },
+      defaultItemProps: { image: "", alt: "", status: "For sale", price: "", address: "New property", beds: "", baths: "", size: "", href: "" },
+      getItemSummary: (item) => item.address || item.price || "Property",
+    },
+    ctaLabel: text("Button text (optional)"),
+    ctaHref: link("Button goes to"),
+  },
+  Stats: {
+    heading: text("Heading (optional)"),
+    items: {
+      type: "array",
+      label: "Numbers",
+      max: 4,
+      arrayFields: { value: text("Number", "e.g. 250+"), label: text("What it counts", "e.g. Homes sold") },
+      defaultItemProps: { value: "100+", label: "Something you're proud of" },
+      getItemSummary: (item) => [item.value, item.label].filter(Boolean).join(" ") || "Number",
+    },
+  },
+  AgentProfile: {
+    image: image("Photo"),
+    imageAlt: text("Photo description (for screen readers)", "e.g. Taylor smiling outside a home"),
+    eyebrow: text("Small heading"),
+    name: text("Name"),
+    role: text("Job title"),
+    bio: area("About (leave a blank line between paragraphs)"),
+    credentials: {
+      type: "array",
+      label: "Credentials",
+      max: 6,
+      arrayFields: { text: text("Credential") },
+      defaultItemProps: { text: "Licensed agent" },
+      getItemSummary: (item) => item.text || "Credential",
+    },
+    phone: text("Phone number"),
+    email: text("Email address"),
+    ctaLabel: text("Button text (optional)"),
+    ctaHref: link("Button goes to"),
+  },
   Footer: {
     businessName: text("Business name"),
     tagline: area("Short description"),
@@ -169,6 +232,9 @@ const LABELS: Record<keyof BlockProps, string> = {
   Testimonials: "Testimonials",
   ContactForm: "Contact form",
   ServiceArea: "Map / Service area",
+  Listings: "Property listings",
+  Stats: "Stats band",
+  AgentProfile: "Agent / team profile",
   Footer: "Footer",
 };
 
@@ -185,7 +251,10 @@ export const editorConfig: Config<BlockProps> = {
   root: { ...renderConfig.root, fields: {} },
   categories: {
     layout: { title: "Layout", components: ["Header", "Footer"] },
-    content: { title: "Sections", components: ["Hero", "Services", "Gallery", "Testimonials", "ContactForm", "ServiceArea"] },
+    content: {
+      title: "Sections",
+      components: ["Hero", "Services", "Gallery", "Testimonials", "ContactForm", "ServiceArea", "Listings", "Stats", "AgentProfile"],
+    },
   },
   components: {
     Header: withEditing("Header"),
@@ -195,6 +264,9 @@ export const editorConfig: Config<BlockProps> = {
     Testimonials: withEditing("Testimonials"),
     ContactForm: withEditing("ContactForm"),
     ServiceArea: withEditing("ServiceArea"),
+    Listings: withEditing("Listings"),
+    Stats: withEditing("Stats"),
+    AgentProfile: withEditing("AgentProfile"),
     Footer: withEditing("Footer"),
   },
 };

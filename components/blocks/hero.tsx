@@ -11,9 +11,12 @@ export type HeroProps = {
   highlights: { text: string }[];
   image: string;
   imageAlt: string;
+  /** "split": text beside the photo. "photo": text over a full-width photo. */
+  layout: "split" | "photo";
 };
 
 export function Hero(props: HeroProps & { editing: boolean }) {
+  if (props.layout === "photo") return <PhotoHero {...props} />;
   const highlights = list<{ text: string }>(props.highlights).filter((h) => s(h.text).trim());
   const hasImage = Boolean(props.image) || props.editing;
   return (
@@ -56,6 +59,48 @@ export function Hero(props: HeroProps & { editing: boolean }) {
             />
           </div>
         )}
+      </div>
+    </section>
+  );
+}
+
+/** Headline over a full-width photo, darkened so white text stays readable. */
+function PhotoHero(props: HeroProps & { editing: boolean }) {
+  const highlights = list<{ text: string }>(props.highlights).filter((h) => s(h.text).trim());
+  return (
+    <section className="relative isolate flex min-h-[78svh] items-end overflow-hidden bg-[#0f172a] px-5 pb-16 pt-32 text-white sm:px-8 md:items-center md:pb-24">
+      <SiteImage
+        path={s(props.image)}
+        alt={s(props.imageAlt)}
+        editing={props.editing}
+        eager
+        sizes="100vw"
+        placeholder="Add a large photo for the background"
+        className="absolute inset-0 -z-20 h-full w-full"
+      />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-gradient-to-t from-black/80 via-black/45 to-black/25 md:bg-gradient-to-r md:from-black/75 md:via-black/45 md:to-black/10" />
+      <div className="relative mx-auto w-full max-w-6xl">
+        <div className="max-w-2xl">
+          {s(props.eyebrow) && <p className="mb-4 text-sm font-bold uppercase tracking-[0.18em] text-white/85">{s(props.eyebrow)}</p>}
+          <h1 className="text-4xl font-bold sm:text-5xl lg:text-7xl">{s(props.heading)}</h1>
+          {s(props.text) && <p className="mt-6 max-w-xl text-lg text-white/85 sm:text-xl">{s(props.text)}</p>}
+          <div className="mt-8 flex flex-wrap gap-3">
+            <ButtonLink label={s(props.primaryLabel)} href={s(props.primaryHref)} variant="light" />
+            <ButtonLink label={s(props.secondaryLabel)} href={s(props.secondaryHref)} variant="outline" />
+          </div>
+          {highlights.length > 0 && (
+            <ul className="mt-10 flex flex-wrap gap-x-6 gap-y-3 border-t border-white/20 pt-6 text-sm font-semibold">
+              {highlights.map((h, i) => (
+                <li key={i} className="flex items-center gap-2">
+                  <span className="flex size-6 items-center justify-center rounded-full bg-white/15 ring-1 ring-white/30">
+                    <Icon name="check" className="size-3.5" />
+                  </span>
+                  {s(h.text)}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );

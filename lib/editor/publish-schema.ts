@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PLACEHOLDER_PREFIX } from "@/components/blocks/testimonials";
 import type { BlockName } from "@/components/blocks/names";
+import { SAMPLE_AGENT_NAMES, SAMPLE_LISTING_ADDRESSES, SAMPLE_STATS } from "@/components/blocks/samples";
 import { isImagePath } from "@/lib/images/url";
 import { safeHref } from "@/lib/sites/links";
 
@@ -15,6 +16,9 @@ const BLOCK_LABELS: Record<BlockName, string> = {
   Testimonials: "Testimonials",
   ContactForm: "Contact form",
   ServiceArea: "Map / Service area",
+  Listings: "Property listings",
+  Stats: "Stats band",
+  AgentProfile: "Agent / team profile",
   Footer: "Footer",
 };
 
@@ -68,6 +72,7 @@ function blockSchemas(siteId: string) {
       highlights: items("Highlights", z.object({ text: text("Highlight", 60) }), 4),
       image: image(siteId, "Image"),
       imageAlt: text("Image description", 200),
+      layout: z.enum(["split", "photo"]).default("split"),
     }),
     Services: z.object({
       heading: text("Heading", 120),
@@ -108,6 +113,47 @@ function blockSchemas(siteId: string) {
         .object({ label: text("Map location", 200), lat: z.number().min(-90).max(90), lon: z.number().min(-180).max(180) })
         .nullable()
         .default(null),
+    }),
+    Listings: z.object({
+      heading: text("Heading", 120),
+      intro: text("Intro", 600),
+      items: items(
+        "Properties",
+        z.object({
+          image: image(siteId, "Property photo"),
+          alt: text("Photo description", 200),
+          status: text("Property label", 30),
+          price: text("Price", 40),
+          address: text("Address", 120).refine((v) => !SAMPLE_LISTING_ADDRESSES.has(v.trim()), "Replace the sample properties with your own before publishing."),
+          beds: text("Bedrooms", 10),
+          baths: text("Bathrooms", 10),
+          size: text("Size", 30),
+          href: link("Property details link"),
+        }),
+        12,
+      ),
+      ctaLabel: text("Button text", 40),
+      ctaHref: link("Button link"),
+    }),
+    Stats: z.object({
+      heading: text("Heading", 120),
+      items: items("Numbers", z.object({ value: text("Number", 20), label: text("Number label", 60) }), 4).refine(
+        (list) => !list.some((i) => SAMPLE_STATS.has(`${i.value.trim()}|${i.label.trim()}`)),
+        "Replace the sample numbers with your own before publishing.",
+      ),
+    }),
+    AgentProfile: z.object({
+      image: image(siteId, "Photo"),
+      imageAlt: text("Photo description", 200),
+      eyebrow: text("Small heading", 80),
+      name: text("Name", 80).refine((v) => !SAMPLE_AGENT_NAMES.has(v.trim()), "Replace the sample agent with your own name, photo and details before publishing."),
+      role: text("Job title", 80),
+      bio: text("About", 1500),
+      credentials: items("Credentials", z.object({ text: text("Credential", 80) }), 6),
+      phone: text("Phone number", 40),
+      email: email("Email address"),
+      ctaLabel: text("Button text", 40),
+      ctaHref: link("Button link"),
     }),
     Footer: z.object({
       businessName: text("Business name", 80),

@@ -23,7 +23,7 @@ export function SectionHeading({ heading, intro, center = false }: { heading: st
 }
 
 /** A link styled as a button. Renders nothing if the label is empty or the link isn't allowed. */
-export function ButtonLink({ label, href, variant = "primary" }: { label: string; href: string; variant?: "primary" | "outline" }) {
+export function ButtonLink({ label, href, variant = "primary" }: { label: string; href: string; variant?: "primary" | "outline" | "light" }) {
   const safe = safeHref(href);
   if (!label.trim() || !safe) return null;
   return (
