@@ -26,7 +26,7 @@ test("Free accounts see the upgrade offer, and returning from Checkout doesn't g
   await expect(billing).toContainText("We're confirming your payment with Stripe");
 
   // The webhook records the subscription; the waiting page picks it up on its own.
-  await setSubscription({ plan: "pro", status: "active", current_period_end: new Date(Date.now() + 30 * 86_400_000).toISOString() });
+  await setSubscription({ plan: "pro", status: "active", stripe_customer_id: `cus_e2e_${site.subdomain}`, current_period_end: new Date(Date.now() + 30 * 86_400_000).toISOString() });
   await expect(billing).toContainText("Welcome to Pro!", { timeout: 20_000 });
   await expect(billing.getByRole("button", { name: "Manage billing" })).toBeVisible();
 });

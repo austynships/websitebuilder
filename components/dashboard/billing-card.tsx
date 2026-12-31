@@ -87,7 +87,8 @@ export function BillingCard({ billing, price, checkout, siteCount }: Props) {
           </p>
         </div>
         {isPro ? (
-          <StripeButton action={openPortal} label="Manage billing" />
+          // Pro given by hand (no Stripe customer) has nothing to manage in Stripe.
+          billing.hasCustomer && <StripeButton action={openPortal} label="Manage billing" />
         ) : (
           <StripeButton action={startCheckout} label={price ? `Upgrade to Pro · ${price}` : "Upgrade to Pro"} primary />
         )}
