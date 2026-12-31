@@ -6,13 +6,14 @@ import { DomainStatusText, Icon, ICON, SiteThumbnail, StatusBadge } from "@/comp
 import { getOverview, siteAddress, sitesRoot } from "@/lib/dashboard/data";
 import { formatDate, formatDateTime } from "@/lib/dashboard/format";
 import { canCreateSite } from "@/lib/plans";
+import { templateSummaries } from "@/templates";
 
 export const metadata: Metadata = { title: "Sites" };
 
-export default function DashboardPage() {
+export default function DashboardPage({ searchParams }: PageProps<"/dashboard">) {
   return (
     <Suspense fallback={<DashboardSkeleton />}>
-      <DashboardHome />
+      <DashboardHome searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -30,15 +31,16 @@ function DashboardSkeleton() {
   );
 }
 
-async function DashboardHome() {
-  const { plan, limits, sites, unreadBySite, recent } = await getOverview();
+async function DashboardHome({ searchParams }: Pick<PageProps<"/dashboard">, "searchParams">) {
+  const [{ plan, limits, sites, unreadBySite, recent }, query] = await Promise.all([getOverview(), searchParams]);
+  const initialTemplate = typeof query.template === "string" ? query.template : undefined;
   const canCreate = canCreateSite(plan, sites.length);
   const limitMessage = `Your ${limits.name} plan includes ${limits.maxSites} site${limits.maxSites === 1 ? "" : "s"}.`;
   const live = sites.filter((s) => s.status === "published").length;
   const unread = Object.values(unreadBySite).reduce((a, b) => a + b, 0);
   const domains = sites.filter((s) => s.primaryDomain?.status === "active").length;
   const siteById = new Map(sites.map((s) => [s.id, s]));
-  const createProps = { sitesRoot: sitesRoot(), canCreate, limitMessage };
+  const createProps = { sitesRoot: sitesRoot(), canCreate, limitMessage, templates: templateSummaries() };
 
   const stats = [
     { label: "Sites", value: `${sites.length}`, sub: `of ${limits.maxSites} on ${limits.name}`, icon: ICON.globe },
@@ -62,7 +64,7 @@ async function DashboardHome() {
                   : "Here's how your sites are doing."}
             </p>
           </div>
-          <CreateSiteDialog {...createProps} />
+          <CreateSiteDialog {...createProps} initialTemplate={initialTemplate} />
         </div>
 
         <dl className="relative mt-8 grid grid-cols-2 gap-3 lg:grid-cols-4">

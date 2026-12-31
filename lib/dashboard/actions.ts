@@ -54,7 +54,8 @@ export async function createSite(_prev: CreateSiteState, form: FormData): Promis
   if (!isValidSubdomain(subdomain)) {
     return { status: "error", message: "Choose a valid address that isn't reserved.", field: "subdomain" };
   }
-  const template = TEMPLATES[String(form.get("template") ?? DEFAULT_TEMPLATE_ID)] ?? TEMPLATES[DEFAULT_TEMPLATE_ID];
+  const templateId = String(form.get("template") ?? "");
+  const template = Object.hasOwn(TEMPLATES, templateId) ? TEMPLATES[templateId] : TEMPLATES[DEFAULT_TEMPLATE_ID];
 
   let allowed: boolean;
   try {

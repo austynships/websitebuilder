@@ -14,15 +14,14 @@ type Props = {
 };
 
 /**
- * The owner's view of the saved draft. Links to the site's own pages stay
- * inside the preview instead of leaving for app routes.
+ * Keeps clicks on a site's own links ("/about", "/#contact") inside a preview
+ * mounted at `base`, instead of leaving for app routes.
  */
-export function PreviewFrame({ siteId, siteName, pageId, path, pages, children }: Props) {
+export function usePreviewLinks(base: string, path: string) {
   const router = useRouter();
-  const base = `/preview/${siteId}`;
   const go = (to: string) => router.push(to === "/" ? base : `${base}${to}`);
 
-  function keepLinksInside(e: MouseEvent<HTMLDivElement>) {
+  function onClickCapture(e: MouseEvent<HTMLDivElement>) {
     if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     const a = (e.target as HTMLElement).closest("a");
     const href = a?.getAttribute("href");
@@ -35,6 +34,13 @@ export function PreviewFrame({ siteId, siteName, pageId, path, pages, children }
     }
     go(pathPart || "/");
   }
+
+  return { go, onClickCapture };
+}
+
+/** The owner's view of the saved draft. */
+export function PreviewFrame({ siteId, siteName, pageId, path, pages, children }: Props) {
+  const { go, onClickCapture } = usePreviewLinks(`/preview/${siteId}`, path);
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -67,7 +73,7 @@ export function PreviewFrame({ siteId, siteName, pageId, path, pages, children }
           Your latest saved changes. Visitors won&apos;t see them until you publish, and the contact form doesn&apos;t send from here.
         </p>
       </div>
-      <div className="flex flex-1 flex-col" onClickCapture={keepLinksInside}>
+      <div className="flex flex-1 flex-col" onClickCapture={onClickCapture}>
         {children}
       </div>
     </div>
