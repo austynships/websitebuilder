@@ -125,6 +125,43 @@ export async function updatePassword(_prev: AuthState, form: FormData): Promise<
   redirect("/dashboard");
 }
 
+export type ChangePasswordState = { status: "idle" | "error" | "saved"; message: string };
+
+/** A signed-in owner changes their password from the Account page. */
+export async function changePassword(_prev: ChangePasswordState, form: FormData): Promise<ChangePasswordState> {
+  const current = field(form, "current");
+  const next = passwordSchema.safeParse(field(form, "password"));
+  if (!current) return { status: "error", message: "Enter your current password." };
+  if (!next.success) return { status: "error", message: next.error.issues[0].message };
+  if (field(form, "confirm") !== next.data) return { status: "error", message: "The new passwords don't match." };
+  if (next.data === current) return { status: "error", message: "Choose a new password that's different from your current one." };
+
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getUser();
+  const user = data.user;
+  if (!user?.email) return { status: "error", message: "Your session has ended. Please log in again." };
+
+  const blocked = await limited([`password-change:user:${user.id}`, 10, 3600]);
+  if (blocked) return { status: "error", message: blocked.message };
+
+  // Check the current password, so an unattended signed-in browser can't change it.
+  const { error: checkError } = await supabase.auth.signInWithPassword({ email: user.email, password: current.slice(0, 72) });
+  if (checkError) {
+    if (checkError.code === "invalid_credentials") return { status: "error", message: "Your current password is incorrect." };
+    console.error("Password check failed:", checkError.code ?? checkError.message);
+    return { status: "error", message: OOPS };
+  }
+
+  const { error } = await supabase.auth.updateUser({ password: next.data });
+  if (error) {
+    if (error.code === "same_password") return { status: "error", message: "Choose a new password that's different from your current one." };
+    if (error.code === "weak_password") return { status: "error", message: "Please choose a stronger password." };
+    console.error("Password change failed:", error.code ?? error.message);
+    return { status: "error", message: OOPS };
+  }
+  return { status: "saved", message: "Your password has been changed." };
+}
+
 export async function signOut(): Promise<void> {
   const supabase = await createClient();
   await supabase.auth.signOut();

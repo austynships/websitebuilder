@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { BillingCard } from "@/components/dashboard/billing-card";
+import { ChangePassword } from "@/components/dashboard/change-password";
 import { DeleteAccount } from "@/components/dashboard/delete-account";
 import { proPriceLabel } from "@/lib/billing/price";
 import { getBilling, getOverview } from "@/lib/dashboard/data";
@@ -25,7 +25,7 @@ async function AccountContent({ searchParams }: { searchParams: Promise<Record<s
   return (
     <>
       <section className="rounded-3xl border border-[#011B52]/8 bg-white p-6 shadow-sm sm:p-8">
-        <dl className="grid gap-6 sm:grid-cols-3">
+        <dl className="grid gap-6 sm:grid-cols-2">
           <div>
             <dt className="text-sm font-semibold text-[#011B52]/60">Email</dt>
             <dd className="mt-1 break-all font-semibold">{user.email}</dd>
@@ -36,16 +36,9 @@ async function AccountContent({ searchParams }: { searchParams: Promise<Record<s
               {limits.name} · {sites.length} of {limits.maxSites} site{limits.maxSites === 1 ? "" : "s"}
             </dd>
           </div>
-          <div>
-            <dt className="text-sm font-semibold text-[#011B52]/60">Password</dt>
-            <dd className="mt-1">
-              <Link href="/forgot-password" className="font-semibold text-[#d14f00] hover:underline">
-                Send me a reset link
-              </Link>
-            </dd>
-          </div>
         </dl>
       </section>
+      <ChangePassword />
       <BillingCard billing={billing} price={price} checkout={checkout} siteCount={sites.length} />
       <DeleteAccount email={user.email} />
     </>
