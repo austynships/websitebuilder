@@ -8,7 +8,8 @@ import { AA_NORMAL, contrastRatio } from "@/lib/dashboard/contrast";
 import type { DashboardSite, SitePage, Submission } from "@/lib/dashboard/data";
 import { formatDateTime } from "@/lib/dashboard/format";
 import { FONT_PAIRS, RADII, type Theme } from "@/lib/sites/theme";
-import { DomainStatusText, Icon, ICON } from "./site-ui";
+import { DomainPanel } from "./domain-panel";
+import { Icon, ICON } from "./site-ui";
 
 const TABS = [
   { id: "general", label: "General" },
@@ -102,7 +103,6 @@ export function SiteSettings({ site, pages, submissions: initialSubmissions, sit
   const headingContrast = contrastRatio(theme.primaryColor, theme.backgroundColor);
   const unread = submissions.filter((s) => !s.read).length;
   const themeChanged = JSON.stringify(theme) !== JSON.stringify(savedTheme);
-  const domain = site.primaryDomain;
 
   const card = "rounded-3xl border border-[#011B52]/8 bg-white p-6 shadow-sm sm:p-8";
   const input =
@@ -368,65 +368,12 @@ export function SiteSettings({ site, pages, submissions: initialSubmissions, sit
               .
             </p>
 
-            {domain ? (
-              <div className="mt-6 space-y-5">
-                <div className="rounded-2xl bg-[#f4f6fb] px-5 py-4">
-                  <div className="font-semibold">{domain.hostname}</div>
-                  <DomainStatusText status={domain.status} />
-                  {domain.lastError && <p className="mt-1 text-sm text-red-700">{domain.lastError}</p>}
-                </div>
-                {domain.status !== "active" && domain.records.length > 0 && (
-                  <div>
-                    <p className="text-sm text-[#011B52]/75">
-                      Add these records where you bought your domain. Remove any other A, AAAA or CNAME records for the same names, but{" "}
-                      <strong>leave MX and email TXT records alone</strong>. DNS changes can take up to 48 hours.
-                    </p>
-                    <div className="mt-4 overflow-x-auto rounded-2xl ring-1 ring-[#011B52]/10">
-                      <table className="w-full text-left text-sm">
-                        <thead className="bg-[#f4f6fb] text-xs uppercase tracking-wide text-[#011B52]/60">
-                          <tr>
-                            <th scope="col" className="px-4 py-3">Type</th>
-                            <th scope="col" className="px-4 py-3">Name</th>
-                            <th scope="col" className="px-4 py-3">Value</th>
-                            <th scope="col" className="px-4 py-3"><span className="sr-only">Copy</span></th>
-                          </tr>
-                        </thead>
-                        <tbody className="divide-y divide-[#011B52]/8 font-mono">
-                          {domain.records.map((r) => (
-                            <tr key={`${r.type}-${r.name}-${r.value}`}>
-                              <td className="px-4 py-3 font-semibold">{r.type}</td>
-                              <td className="px-4 py-3">{r.name}</td>
-                              <td className="break-all px-4 py-3">{r.value}</td>
-                              <td className="px-4 py-3 text-right">
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    void navigator.clipboard?.writeText(r.value);
-                                    setToast({ text: "Copied." });
-                                  }}
-                                  className="rounded-lg px-2.5 py-1 font-sans text-xs font-semibold text-[#d14f00] hover:bg-[#FF6301]/10 focus-visible:outline-2 focus-visible:outline-[#FF6301]"
-                                >
-                                  Copy
-                                </button>
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="mt-6 rounded-2xl bg-[#FF6301]/8 p-5 ring-1 ring-[#FF6301]/25">
-                <p className="font-semibold">{canUseCustomDomain ? "Connect your own domain" : "Custom domains are included with Pro"}</p>
-                <p className="mt-1 text-sm text-[#011B52]/70">
-                  {canUseCustomDomain
-                    ? "Connecting a domain from here is coming soon, with step-by-step DNS instructions."
-                    : "Upgrade to Pro to use a domain like yourbusiness.com. Your free address keeps working either way."}
-                </p>
-              </div>
-            )}
+            <DomainPanel
+              siteId={site.id}
+              subdomainHost={`${site.subdomain}.${sitesRoot}`}
+              initialDomains={site.domains}
+              canUseCustomDomain={canUseCustomDomain}
+            />
           </section>
         )}
 

@@ -79,6 +79,11 @@ export function isCustomerPassthrough(pathname: string): boolean {
   return CUSTOMER_HOST_PASSTHROUGH.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }
 
+/** Scheduled jobs (Vercel Cron). Reachable on platform hosts only. */
+export function isCronPath(pathname: string): boolean {
+  return pathname.startsWith("/api/cron/");
+}
+
 /** Internal prefix the proxy rewrites customer hosts to. */
 export const SITES_PREFIX = "/sites";
 

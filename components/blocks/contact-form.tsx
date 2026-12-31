@@ -1,3 +1,4 @@
+import { CONTACT_FORM_ID, CONTACT_HONEYPOT } from "@/lib/forms/schema";
 import { telHref } from "@/lib/sites/links";
 import { Icon, s, Section } from "./ui";
 
@@ -11,9 +12,6 @@ export type ContactFormProps = {
   address: string;
   hours: string;
 };
-
-/** Field names the form endpoint (Milestone 5) reads. */
-export const CONTACT_HONEYPOT = "company_website";
 
 export function ContactForm(props: ContactFormProps & { editing: boolean; formId: string }) {
   const id = `cf-${props.formId}`;
@@ -57,6 +55,7 @@ export function ContactForm(props: ContactFormProps & { editing: boolean; formId
             <label htmlFor={`${id}-hp`}>Leave this empty</label>
             <input id={`${id}-hp`} name={CONTACT_HONEYPOT} type="text" tabIndex={-1} autoComplete="off" />
           </div>
+          <input type="hidden" name={CONTACT_FORM_ID} value={props.formId} />
           <div className={props.askPhone === "yes" ? "" : "sm:col-span-2"}>
             <label htmlFor={`${id}-name`} className="mb-1.5 block text-sm font-semibold">Name</label>
             <input id={`${id}-name`} name="name" required maxLength={100} autoComplete="name" className="site-input" />
@@ -75,6 +74,13 @@ export function ContactForm(props: ContactFormProps & { editing: boolean; formId
             <label htmlFor={`${id}-message`} className="mb-1.5 block text-sm font-semibold">How can we help?</label>
             <textarea id={`${id}-message`} name="message" required maxLength={5000} rows={5} className="site-input resize-y" />
           </div>
+          {/* The endpoint sends visitors back to #cf-{id}-sent or -error; :target shows the message. */}
+          <p id={`${id}-sent`} role="status" className="hidden scroll-mt-24 rounded-[var(--site-radius)] bg-[var(--site-tint)] px-4 py-3 font-semibold target:block sm:col-span-2">
+            Thanks! Your message has been sent. We&apos;ll be in touch soon.
+          </p>
+          <p id={`${id}-error`} role="alert" className="hidden scroll-mt-24 rounded-[var(--site-radius)] bg-red-50 px-4 py-3 font-semibold text-red-900 target:block sm:col-span-2">
+            Sorry, your message couldn&apos;t be sent. Please check your details and try again in a few minutes, or contact us directly.
+          </p>
           <div className="sm:col-span-2">
             <button type="submit" disabled={props.editing} className="site-btn site-btn-primary w-full sm:w-auto">
               {s(props.buttonLabel) || "Send message"}

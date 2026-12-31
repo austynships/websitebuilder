@@ -135,12 +135,16 @@ export async function refreshDomain(hostname: string): Promise<DomainRow> {
     let state = await provider.getStatus(hostname);
     if (!state) {
       status = "error";
-      lastError = "The domain is no longer attached to the hosting project.";
+      lastError = "This domain was disconnected from our hosting. Remove it here and connect it again.";
+      console.error("Domain check:", hostname, "is not attached to the Vercel project");
     } else {
       if (!state.verified) {
         const verification = await provider.verify(hostname);
         if (verification.verified) state = (await provider.getStatus(hostname)) ?? state;
-        else lastError = verification.error;
+        else if (verification.error) {
+          lastError = "We can't see the TXT (verification) record yet.";
+          console.info("Domain check:", hostname, "not verified:", verification.error);
+        }
       }
       records = state.records;
       if (!state.verified) {
@@ -154,12 +158,17 @@ export async function refreshDomain(hostname: string): Promise<DomainRow> {
       } else {
         const https = await httpsReachable(hostname);
         status = https.ok ? "active" : "pending_dns";
-        lastError = https.error;
+        if (!https.ok) {
+          lastError = "Your domain points to us. We're setting up its secure (https) certificate, which can take a little while.";
+          console.info("Domain check:", hostname, https.error);
+        }
       }
     }
   } catch (err) {
+    // The customer sees this; the details go to the logs.
     status = "error";
-    lastError = err instanceof Error ? err.message : String(err);
+    lastError = "We couldn't check this domain just now. We'll keep trying.";
+    console.error("Domain check failed for", hostname, err instanceof Error ? err.message : err);
   }
 
   const { data: updated, error: updateError } = await db

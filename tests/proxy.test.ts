@@ -64,6 +64,17 @@ describe("proxy", () => {
     expect(app.headers.get("x-middleware-request-x-site-host")).toBeNull();
   });
 
+  it("lets Vercel Cron reach cron routes on platform hosts only", async () => {
+    for (const host of ["app.platform.com", "platform.com", "my-project.vercel.app"]) {
+      const res = await proxy(host, "/api/cron/domains");
+      expect(res.status, host).toBe(200);
+      expect(rewriteOf(res), host).toBeNull();
+      expect(res.headers.get("location"), host).toBeNull();
+    }
+    expect(rewriteOf(await proxy("demo.sites.com", "/api/cron/domains"))).toBe("/sites/demo.sites.com/api/cron/domains");
+    expect(rewriteOf(await proxy("example.com", "/api/cron/domains"))).toBe("/sites/example.com/api/cron/domains");
+  });
+
   it("returns 404 for invalid and reserved hosts", async () => {
     expect((await proxy("www.sites.com")).status).toBe(404);
     expect((await proxy("sites.com")).status).toBe(404);

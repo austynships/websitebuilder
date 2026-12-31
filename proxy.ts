@@ -3,6 +3,7 @@ import {
   SITE_HOST_HEADER,
   SITES_PREFIX,
   classifyHost,
+  isCronPath,
   isCustomerPassthrough,
   isMarketingPath,
   normalizeHost,
@@ -55,6 +56,13 @@ export async function proxy(request: NextRequest) {
   // Never trust a client-supplied value for this header.
   const headers = new Headers(request.headers);
   headers.delete(SITE_HOST_HEADER);
+
+  // Vercel Cron calls the production deployment, whose host may be the
+  // marketing host or *.vercel.app rather than the app host. Cron routes check
+  // CRON_SECRET themselves. Never on customer hosts (they can't be *.vercel.app).
+  if (isCronPath(pathname) && (target.kind === "app" || target.kind === "marketing" || host?.endsWith(".vercel.app"))) {
+    return withBaseHeaders(NextResponse.next({ request: { headers } }));
+  }
 
   switch (target.kind) {
     case "invalid":

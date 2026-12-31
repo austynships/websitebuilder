@@ -1,5 +1,6 @@
 import "server-only";
 import { requireUser, type CurrentUser } from "@/lib/auth/session";
+import { toDomainView, type DomainStatus, type DomainView } from "@/lib/domains/view";
 import { PLANS, type PlanId } from "@/lib/plans";
 import { parseTheme, type Theme } from "@/lib/sites/theme";
 import { createClient } from "@/lib/supabase/server";
@@ -7,7 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 // Dashboard reads. Every query uses the signed-in user's client, so RLS
 // limits results to their own rows even if a check here were wrong.
 
-export type DomainStatus = "pending_verification" | "pending_dns" | "active" | "error" | "disabled";
+export type { DomainStatus };
 
 export type DashboardSite = {
   id: string;
@@ -17,6 +18,8 @@ export type DashboardSite = {
   publishedAt: string | null;
   theme: Theme;
   primaryDomain: { hostname: string; status: DomainStatus; records: DnsRecordView[]; lastError: string | null } | null;
+  /** All custom domains: the primary and its www redirect. */
+  domains: DomainView[];
 };
 
 export type DnsRecordView = { type: string; name: string; value: string };
@@ -43,10 +46,10 @@ type SiteRow = {
   status: "active" | "suspended";
   published_at: string | null;
   draft_theme: unknown;
-  domains: { hostname: string; role: string; status: DomainStatus; dns_records: unknown; last_error: string | null }[] | null;
+  domains: { hostname: string; role: string; status: DomainStatus; dns_records: unknown; last_error: string | null; last_checked_at: string | null }[] | null;
 };
 
-const SITE_SELECT = "id, name, subdomain, status, published_at, draft_theme, domains(hostname, role, status, dns_records, last_error)";
+const SITE_SELECT = "id, name, subdomain, status, published_at, draft_theme, domains(hostname, role, status, dns_records, last_error, last_checked_at)";
 
 function toSite(row: SiteRow): DashboardSite {
   const primary = row.domains?.find((d) => d.role === "primary") ?? null;
@@ -60,6 +63,7 @@ function toSite(row: SiteRow): DashboardSite {
     primaryDomain: primary
       ? { hostname: primary.hostname, status: primary.status, records: toRecords(primary.dns_records), lastError: primary.last_error }
       : null,
+    domains: (row.domains ?? []).map(toDomainView),
   };
 }
 
